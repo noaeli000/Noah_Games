@@ -1,0 +1,3160 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>NEXTGEN PLAY // Arcade & 3D Mine</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Orbitron:wght@600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Orbitron', 'sans-serif'],
+                    },
+                    colors: {
+                        ng: {
+                            bg: '#06080f',
+                            panel: '#0d1322',
+                            card: '#131c31',
+                            border: '#233252',
+                            cyan: '#00f3ff',
+                            amber: '#f59e0b',
+                            emerald: '#10b981',
+                            violet: '#a855f7',
+                            rose: '#f43f5e'
+                        }
+                    }
+                }
+            }
+        };
+    </script>
+    <style>
+        html, body {
+            margin: 0;
+            padding: 0;
+            min-height: 100%;
+            background-color: #06080f;
+            color: #e2e8f0;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        .game-stage-canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            touch-action: none;
+        }
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0d1322;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #233252;
+            border-radius: 9999px;
+        }
+    </style>
+</head>
+<body class="bg-ng-bg text-slate-100 font-sans min-h-screen flex flex-col overflow-x-hidden">
+    <!-- TOP HEADER -->
+    <header class="sticky top-0 z-30 bg-ng-panel/90 backdrop-blur-md border-b border-ng-border">
+        <div class="max-w-7xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2">
+            <button id="btn-brand-home" type="button" class="flex items-center gap-2.5 text-left group">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-ng-cyan to-ng-violet flex items-center justify-center text-slate-950 font-black shadow-lg">
+                    <i class="fa-solid fa-gamepad"></i>
+                </div>
+                <div>
+                    <div class="font-display font-black text-sm sm:text-base tracking-wider text-white group-hover:text-ng-cyan transition-colors">
+                        NEXTGEN PLAY
+                    </div>
+                    <div class="text-[10px] text-slate-400 tracking-widest uppercase mt-0.5">34 Browser Games · Geld & Shop</div>
+                </div>
+            </button>
+
+            <div class="flex items-center gap-2 sm:gap-3">
+                <div class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-ng-card border border-ng-amber/40 text-xs">
+                    <i class="fa-solid fa-coins text-ng-amber"></i>
+                    <span class="hidden md:inline text-slate-400">Guthaben:</span>
+                    <span id="top-wallet-coins" class="font-display font-bold text-ng-amber">0</span>
+                </div>
+
+                <div class="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-ng-card border border-ng-border text-xs">
+                    <i class="fa-solid fa-gem text-ng-cyan"></i>
+                    <span class="text-slate-400">3D-Mine Cr:</span>
+                    <span id="top-mine-credits" class="font-display font-bold text-ng-cyan">0</span>
+                </div>
+
+                <button id="btn-back-lobby" type="button" class="hidden px-3.5 py-2 rounded-xl bg-ng-card hover:bg-ng-border/60 border border-ng-border text-white text-xs sm:text-sm font-semibold flex items-center gap-2 transition-colors">
+                    <i class="fa-solid fa-grip text-ng-cyan"></i>
+                    <span>Lobby</span>
+                </button>
+
+                <button id="btn-open-settings" type="button" class="px-3 py-2 rounded-xl bg-ng-card hover:bg-ng-border/60 border border-ng-border hover:border-ng-violet text-white text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition-colors" title="Einstellungen">
+                    <i class="fa-solid fa-gear text-ng-violet"></i>
+                    <span class="hidden sm:inline">Einstellungen</span>
+                </button>
+
+                <button id="btn-global-sound" type="button" class="w-9 h-9 rounded-xl bg-ng-card border border-ng-border hover:border-ng-cyan text-ng-cyan flex items-center justify-center transition-colors" title="Ton an/aus">
+                    <i id="global-sound-icon" class="fa-solid fa-volume-high"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- LOBBY ANSICHT -->
+    <main id="lobby-view" class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-6 sm:py-8">
+        <!-- Hero Banner -->
+        <section class="rounded-3xl bg-gradient-to-br from-ng-panel via-ng-card to-[#181433] border border-ng-border p-5 sm:p-8 mb-6 relative overflow-hidden shadow-2xl">
+            <div class="relative z-10 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
+                <div class="max-w-2xl">
+                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-ng-amber/15 border border-ng-amber/40 text-ng-amber text-xs font-bold uppercase tracking-wider mb-3">
+                        <i class="fa-solid fa-store"></i> 34 Games · Mit Spielgeld neue Games kaufen
+                    </div>
+                    <h1 class="font-display font-black text-2xl sm:text-4xl text-white tracking-wide mb-2">
+                        SPIELEN, GELD VERDIENEN & GAMES KAUFEN.
+                    </h1>
+                    <p class="text-slate-300 text-xs sm:text-sm leading-relaxed mb-5">
+                        Nur <strong>2 Retro-Starter</strong> sind gratis: Verdiene dort schneller Coins und kaufe dir die weiteren Spiele frei.
+                    </p>
+                    <div class="flex flex-wrap items-center gap-2.5">
+                        <button id="btn-hero-3d-mine" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-ng-cyan to-blue-500 hover:brightness-110 active:scale-95 text-slate-950 font-display font-extrabold text-xs sm:text-sm flex items-center gap-2 shadow-lg shadow-cyan-500/20 transition-all">
+                            <i class="fa-solid fa-pickaxe"></i> DEPTH CORE 3D MINE STARTEN
+                        </button>
+                        <button id="btn-hero-random" class="px-4 py-2.5 rounded-xl bg-ng-panel/90 hover:bg-ng-panel border border-ng-border hover:border-ng-violet text-white font-semibold text-xs sm:text-sm flex items-center gap-2 transition-all">
+                            <i class="fa-solid fa-shuffle text-ng-violet"></i> Zufälliges freies Game
+                        </button>
+                        <button id="btn-bonus-grant" class="px-3.5 py-2.5 rounded-xl bg-ng-amber/15 hover:bg-ng-amber/25 border border-ng-amber/40 text-ng-amber font-bold text-xs sm:text-sm flex items-center gap-2 transition-all">
+                            <i class="fa-solid fa-coins"></i> +150 Start-Bonus
+                        </button>
+                    </div>
+                </div>
+
+                <div class="rounded-2xl bg-ng-bg/80 border border-ng-border p-4 min-w-[230px]">
+                    <div class="text-[11px] uppercase tracking-wider text-slate-400 mb-1">Dein Konto</div>
+                    <div class="font-display font-black text-2xl text-ng-amber mb-2">
+                        <span id="lobby-wallet-coins">0</span> <span class="text-sm">COINS</span>
+                    </div>
+                    <div class="text-xs text-slate-300 flex items-center justify-between">
+                        <span>Freigeschaltet:</span>
+                        <strong id="lobby-unlocked-count" class="font-display text-ng-cyan">2 / 34</strong>
+                    </div>
+                    <div id="dev-mode-badge" class="hidden mt-2 px-2.5 py-1 rounded-lg bg-ng-emerald/15 border border-ng-emerald/40 text-ng-emerald text-[11px] font-bold text-center">
+                        <i class="fa-solid fa-code mr-1"></i> Alles gratis aktiv
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Genre-Filter-Leiste -->
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+            <div id="category-tabs" class="flex flex-wrap items-center gap-2">
+                <button data-cat="all" class="cat-btn active px-3.5 py-2 rounded-xl bg-ng-cyan text-slate-950 font-bold text-xs transition-all">Alle (34)</button>
+                <button data-cat="3d" class="cat-btn px-3.5 py-2 rounded-xl bg-ng-card hover:bg-ng-border/60 border border-ng-border text-slate-200 font-semibold text-xs transition-all">3D-Mining (4)</button>
+                <button data-cat="action" class="cat-btn px-3.5 py-2 rounded-xl bg-ng-card hover:bg-ng-border/60 border border-ng-border text-slate-200 font-semibold text-xs transition-all">Action (12)</button>
+                <button data-cat="skill" class="cat-btn px-3.5 py-2 rounded-xl bg-ng-card hover:bg-ng-border/60 border border-ng-border text-slate-200 font-semibold text-xs transition-all">Geschick & Physik (11)</button>
+                <button data-cat="puzzle" class="cat-btn px-3.5 py-2 rounded-xl bg-ng-card hover:bg-ng-border/60 border border-ng-border text-slate-200 font-semibold text-xs transition-all">Puzzle & Reflex (7)</button>
+            </div>
+            <div class="text-xs text-slate-400">
+                Gekaufte Games & Coins bleiben im Browser gespeichert
+            </div>
+        </div>
+
+        <!-- Spiele-Grid -->
+        <div id="games-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+            <!-- Dynamisch per JS befüllt -->
+        </div>
+    </main>
+
+    <!-- SPIEL-BÜHNE ANSICHT -->
+    <section id="play-view" class="hidden flex-1 flex flex-col max-w-7xl w-full mx-auto px-3 sm:px-6 py-4 gap-3">
+        <!-- Game Header Bar -->
+        <div class="rounded-2xl bg-ng-panel border border-ng-border px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div id="active-game-badge" class="w-10 h-10 rounded-xl bg-ng-cyan/15 border border-ng-cyan/40 text-ng-cyan flex items-center justify-center text-lg">
+                    <i class="fa-solid fa-gamepad"></i>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h2 id="active-game-title" class="font-display font-extrabold text-sm sm:text-lg text-white">Spieltitel</h2>
+                        <span id="active-game-tag" class="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full bg-ng-card border border-ng-border text-ng-cyan font-bold">Genre</span>
+                    </div>
+                    <p id="active-game-controls" class="text-xs text-slate-400">Steuerungshinweise</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 sm:gap-3">
+                <div class="px-3 py-1.5 rounded-xl bg-ng-card border border-ng-border text-xs">
+                    <span class="text-slate-400 mr-1">Punkte:</span>
+                    <span id="stage-score" class="font-display font-bold text-white">0</span>
+                </div>
+                <div class="px-3 py-1.5 rounded-xl bg-ng-card border border-ng-border text-xs">
+                    <span class="text-slate-400 mr-1">Rekord:</span>
+                    <span id="stage-best" class="font-display font-bold text-ng-amber">0</span>
+                </div>
+                <button id="btn-mine-shop-shortcut" class="hidden px-3 py-2 rounded-xl bg-ng-violet/20 hover:bg-ng-violet/30 border border-ng-violet/50 text-purple-200 font-bold text-xs flex items-center gap-1.5 transition-all">
+                    <i class="fa-solid fa-screwdriver-wrench"></i>
+                    <span>Upgrades [U]</span>
+                </button>
+                <button id="btn-restart-game" class="px-3.5 py-2 rounded-xl bg-ng-cyan hover:brightness-110 active:scale-95 text-slate-950 font-display font-bold text-xs flex items-center gap-1.5 transition-all">
+                    <i class="fa-solid fa-rotate-right"></i>
+                    <span>Neu</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Canvas / 3D Container -->
+        <div class="relative flex-1 min-h-[430px] sm:min-h-[540px] rounded-3xl bg-ng-panel border border-ng-border overflow-hidden shadow-2xl">
+            <canvas id="arcade-2d-canvas" class="game-stage-canvas"></canvas>
+            <div id="mine-3d-host" class="hidden relative w-full h-full">
+                <canvas id="mine-3d-canvas" class="game-stage-canvas"></canvas>
+
+                <!-- 3D-Mine Fadenkreuz -->
+                <div class="pointer-events-none fixed sm:absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-10 flex flex-col items-center">
+                    <div id="mine-reticle-ring" class="w-6 h-6 rounded-full border-2 border-white/50 flex items-center justify-center transition-transform duration-100">
+                        <div class="w-1.5 h-1.5 rounded-full bg-ng-cyan"></div>
+                    </div>
+                    <div id="mine-target-label" class="mt-1.5 px-2.5 py-0.5 rounded-full bg-ng-panel/90 border border-ng-border text-[11px] font-semibold text-white whitespace-nowrap opacity-0 transition-opacity"></div>
+                </div>
+
+                <!-- 3D-Mine HUD oben links -->
+                <div class="absolute top-3 left-3 z-10 flex flex-wrap items-center gap-2 pointer-events-none">
+                    <div class="px-3 py-1.5 rounded-xl bg-ng-panel/85 backdrop-blur-md border border-ng-border text-xs">
+                        <span class="text-slate-400">Tiefe:</span>
+                        <strong id="mine-hud-depth" class="font-display text-ng-cyan ml-1">0.0 m</strong>
+                    </div>
+                    <div class="px-3 py-1.5 rounded-xl bg-ng-panel/85 backdrop-blur-md border border-ng-border text-xs">
+                        <span class="text-slate-400">Rucksack:</span>
+                        <strong id="mine-hud-bag" class="font-display text-ng-emerald ml-1">0 / 12</strong>
+                    </div>
+                    <button id="btn-mine-sell" class="pointer-events-auto px-3 py-1.5 rounded-xl bg-ng-emerald hover:brightness-110 text-slate-950 font-bold text-xs flex items-center gap-1.5 shadow-lg">
+                        <i class="fa-solid fa-sack-dollar"></i> Verkaufen
+                    </button>
+                </div>
+
+                <!-- 3D-Mine Grab-Button unten rechts -->
+                <div class="absolute bottom-3 right-3 z-10">
+                    <button id="btn-mine-swing-ui" class="px-4 py-2.5 rounded-2xl bg-ng-card/95 border border-ng-cyan/60 hover:bg-ng-cyan hover:text-slate-950 text-ng-cyan font-display font-bold text-xs flex items-center gap-2 shadow-lg transition-all">
+                        <i class="fa-solid fa-hammer"></i> GRABEN [Klick / F]
+                    </button>
+                </div>
+            </div>
+
+            <!-- Game-Over / Pause / Start Overlay innerhalb der Bühne -->
+            <div id="stage-overlay" class="hidden absolute inset-0 z-20 bg-ng-bg/80 backdrop-blur-sm flex items-center justify-center p-4">
+                <div class="max-w-md w-full rounded-3xl bg-ng-panel border border-ng-border p-6 text-center shadow-2xl">
+                    <div id="overlay-icon" class="w-12 h-12 rounded-2xl bg-ng-cyan/15 border border-ng-cyan/40 text-ng-cyan flex items-center justify-center text-xl mx-auto mb-3">
+                        <i class="fa-solid fa-trophy"></i>
+                    </div>
+                    <h3 id="overlay-title" class="font-display font-black text-xl text-white mb-1.5">RUN BEENDET</h3>
+                    <p id="overlay-desc" class="text-xs sm:text-sm text-slate-300 mb-4">Ergebnis</p>
+                    <div class="flex justify-center gap-6 py-2.5 px-4 rounded-2xl bg-ng-card border border-ng-border mb-5 text-xs">
+                        <div>
+                            <div class="text-slate-400">Punkte</div>
+                            <div id="overlay-score" class="font-display font-extrabold text-base text-white">0</div>
+                        </div>
+                        <div>
+                            <div class="text-slate-400">Verdient</div>
+                            <div id="overlay-earned" class="font-display font-extrabold text-base text-ng-emerald">+0 Coins</div>
+                        </div>
+                        <div>
+                            <div class="text-slate-400">Rekord</div>
+                            <div id="overlay-best" class="font-display font-extrabold text-base text-ng-amber">0</div>
+                        </div>
+                    </div>
+                    <div class="flex items-center justify-center gap-2.5">
+                        <button id="btn-overlay-retry" class="px-5 py-2.5 rounded-xl bg-ng-cyan hover:brightness-110 text-slate-950 font-display font-bold text-xs sm:text-sm transition-all">
+                            NOCHMAL SPIELEN
+                        </button>
+                        <button id="btn-overlay-lobby" class="px-4 py-2.5 rounded-xl bg-ng-card hover:bg-ng-border/60 border border-ng-border text-white font-semibold text-xs sm:text-sm transition-all">
+                            Zur Lobby
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Upgrade-Shop Modal für DEPTH CORE 3D MINE -->
+    <div id="mine-shop-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6">
+        <div class="w-full max-w-3xl rounded-3xl bg-ng-panel border border-ng-border shadow-2xl overflow-hidden">
+            <div class="px-5 py-4 border-b border-ng-border flex items-center justify-between bg-ng-card/60">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-ng-cyan/15 border border-ng-cyan/40 text-ng-cyan flex items-center justify-center">
+                        <i class="fa-solid fa-screwdriver-wrench"></i>
+                    </div>
+                    <div>
+                        <h2 class="font-display font-extrabold text-sm sm:text-base text-white">3D-MINE UPGRADE-WERKSTATT</h2>
+                        <p class="text-[11px] text-slate-400">Erze verkaufen, Spitzhacke & Ausrüstung verbessern</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2.5">
+                    <div class="px-3 py-1.5 rounded-xl bg-ng-bg border border-ng-border text-xs">
+                        <span class="text-slate-400 mr-1">Credits:</span>
+                        <strong id="mine-shop-credits" class="font-display text-ng-cyan">0</strong>
+                    </div>
+                    <button id="btn-close-mine-shop" type="button" class="w-9 h-9 rounded-xl bg-ng-bg border border-ng-border hover:border-ng-rose text-slate-300 hover:text-white flex items-center justify-center">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div class="p-5 space-y-5 max-h-[80vh] overflow-y-auto">
+                <div class="rounded-2xl bg-ng-bg/80 border border-ng-border p-4 flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <div class="text-sm font-bold text-white">Erz-Rucksack verkaufen</div>
+                        <div class="text-xs text-slate-400">Tauscht gesammelte Erze in 3D-Mine Credits und Bonus-Coins um.</div>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button id="btn-mine-shop-sell" type="button" class="px-4 py-2 rounded-xl bg-ng-emerald hover:brightness-110 text-slate-950 font-display font-bold text-xs">
+                            ERZE VERKAUFEN
+                        </button>
+                        <button id="btn-mine-reset" type="button" class="px-3 py-2 rounded-xl bg-ng-card hover:bg-ng-border/60 border border-ng-border text-slate-300 text-xs font-semibold">
+                            Reset
+                        </button>
+                    </div>
+                </div>
+
+                <div>
+                    <h3 class="font-display font-bold text-xs uppercase tracking-wider text-slate-300 mb-2.5">Spitzhacken</h3>
+                    <div id="mine-pickaxe-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+                </div>
+
+                <div>
+                    <h3 class="font-display font-bold text-xs uppercase tracking-wider text-slate-300 mb-2.5">Ausrüstung</h3>
+                    <div id="mine-gear-grid" class="grid grid-cols-1 sm:grid-cols-3 gap-3"></div>
+                </div>
+            </div>
+
+            <div class="px-5 py-3.5 border-t border-ng-border bg-ng-card/40 flex justify-end">
+                <button id="btn-mine-shop-done" type="button" class="px-4 py-2 rounded-xl bg-ng-cyan text-slate-950 font-display font-bold text-xs">
+                    FERTIG
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- EINSTELLUNGEN & ENTWICKLER EINSTELLUNGEN MODAL -->
+    <div id="settings-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6">
+        <div class="w-full max-w-xl rounded-3xl bg-ng-panel border border-ng-border shadow-2xl overflow-hidden">
+            <div class="px-5 py-4 border-b border-ng-border flex items-center justify-between bg-ng-card/60">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-ng-violet/20 border border-ng-violet/40 text-ng-violet flex items-center justify-center">
+                        <i class="fa-solid fa-gear"></i>
+                    </div>
+                    <div>
+                        <h2 class="font-display font-extrabold text-sm sm:text-base text-white">EINSTELLUNGEN</h2>
+                        <p class="text-[11px] text-slate-400">System & Entwickler Einstellungen</p>
+                    </div>
+                </div>
+                <button id="btn-close-settings" type="button" class="w-9 h-9 rounded-xl bg-ng-bg border border-ng-border hover:border-ng-rose text-slate-300 hover:text-white flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="p-5 space-y-5 max-h-[82vh] overflow-y-auto">
+                <!-- Allgemeine Einstellungen -->
+                <div class="rounded-2xl bg-ng-card border border-ng-border p-4 flex items-center justify-between gap-3">
+                    <div>
+                        <div class="text-sm font-bold text-white">Soundeffekte</div>
+                        <div class="text-xs text-slate-400">Ton bei Klicks, Treffern und Coins</div>
+                    </div>
+                    <button id="btn-settings-sound-toggle" type="button" class="px-3.5 py-2 rounded-xl bg-ng-cyan text-slate-950 font-display font-bold text-xs">
+                        TON AN
+                    </button>
+                </div>
+
+                <!-- Entwickler Einstellungen -->
+                <div class="rounded-2xl bg-ng-bg/85 border border-ng-violet/40 p-4 space-y-3.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <i class="fa-solid fa-code text-ng-violet"></i>
+                            <h3 class="font-display font-bold text-xs sm:text-sm uppercase tracking-wider text-white">Entwickler Einstellungen</h3>
+                        </div>
+                        <span id="dev-lock-status" class="text-[11px] px-2.5 py-0.5 rounded-full bg-ng-rose/15 border border-ng-rose/40 text-ng-rose font-semibold">
+                            <i class="fa-solid fa-lock mr-1"></i> Gesperrt
+                        </span>
+                    </div>
+
+                    <!-- Passwort-Login -->
+                    <div id="dev-login-box" class="space-y-2.5">
+                        <p class="text-xs text-slate-400">Gib das Entwickler-Passwort ein, um die Entwickler Einstellungen zu öffnen.</p>
+                        <div class="flex flex-col sm:flex-row gap-2">
+                            <input id="dev-password-input" type="password" inputmode="numeric" autocomplete="off" placeholder="Passwort eingeben..." class="flex-1 px-3.5 py-2 rounded-xl bg-ng-card border border-ng-border focus:border-ng-violet focus:outline-none text-sm text-white">
+                            <button id="btn-dev-unlock" type="button" class="px-4 py-2 rounded-xl bg-ng-violet hover:brightness-110 text-white font-display font-bold text-xs">
+                                FREISCHALTEN
+                            </button>
+                        </div>
+                        <p id="dev-login-error" class="hidden text-xs text-ng-rose font-semibold"></p>
+                    </div>
+
+                    <!-- Freigeschaltete Entwickler-Aktionen -->
+                    <div id="dev-controls-box" class="hidden space-y-3 pt-1">
+                        <div class="flex items-center justify-between gap-3 rounded-xl bg-ng-card border border-ng-border p-3">
+                            <div>
+                                <div class="text-xs sm:text-sm font-bold text-white">Alles gratis spielen</div>
+                                <div class="text-[11px] text-slate-400">Schaltet alle 34 Spiele dauerhaft frei und macht Käufe kostenlos.</div>
+                            </div>
+                            <button id="btn-dev-free-all" type="button" class="px-3.5 py-2 rounded-xl bg-ng-emerald hover:brightness-110 text-slate-950 font-display font-bold text-xs whitespace-nowrap">
+                                ALLES GRATIS
+                            </button>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                            <button id="btn-dev-add-coins" type="button" class="px-3.5 py-2.5 rounded-xl bg-ng-amber/20 hover:bg-ng-amber/30 border border-ng-amber/50 text-ng-amber font-display font-bold text-xs flex items-center justify-center gap-2">
+                                <i class="fa-solid fa-coins"></i> +5.000 Coins geben
+                            </button>
+                            <button id="btn-dev-add-credits" type="button" class="px-3.5 py-2.5 rounded-xl bg-ng-cyan/20 hover:bg-ng-cyan/30 border border-ng-cyan/50 text-ng-cyan font-display font-bold text-xs flex items-center justify-center gap-2">
+                                <i class="fa-solid fa-gem"></i> +5.000 3D-Mine Cr geben
+                            </button>
+                        </div>
+
+                        <div class="flex justify-end">
+                            <button id="btn-dev-lock" type="button" class="px-3 py-1.5 rounded-xl bg-ng-card hover:bg-ng-border/60 border border-ng-border text-slate-300 text-xs font-semibold">
+                                Entwicklerbereich sperren
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast -->
+    <div id="toast-box" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none transition-all duration-300 opacity-0 translate-y-2">
+        <div id="toast-msg" class="px-4 py-2 rounded-full bg-ng-card border border-ng-cyan/60 text-white text-xs sm:text-sm font-semibold shadow-xl"></div>
+    </div>
+
+    <script>
+    (() => {
+        'use strict';
+
+        // ==================== SOUND ENGINE ====================
+        const SOUND_PREF_KEY = 'nextgen_sound_muted_v1';
+        const Sound = (() => {
+            let ctx = null;
+            let muted = false;
+            try {
+                muted = localStorage.getItem(SOUND_PREF_KEY) === '1';
+            } catch (_) {}
+            function persistMute() {
+                try { localStorage.setItem(SOUND_PREF_KEY, muted ? '1' : '0'); } catch (_) {}
+            }
+            function ensure() {
+                if (!ctx) {
+                    const AC = window.AudioContext || window.webkitAudioContext;
+                    if (AC) ctx = new AC();
+                }
+                if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {});
+            }
+            function tone(f1, f2, dur, type = 'triangle', peak = 0.09, delay = 0) {
+                if (muted) return;
+                ensure();
+                if (!ctx) return;
+                const now = ctx.currentTime + delay;
+                const osc = ctx.createOscillator();
+                const g = ctx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(f1, now);
+                if (f2 && f2 !== f1) osc.frequency.exponentialRampToValueAtTime(Math.max(25, f2), now + dur);
+                g.gain.setValueAtTime(0.0001, now);
+                g.gain.linearRampToValueAtTime(peak, now + 0.01);
+                g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+                osc.connect(g);
+                g.connect(ctx.destination);
+                osc.start(now);
+                osc.stop(now + dur + 0.02);
+            }
+            return {
+                click: () => tone(520, 680, 0.06, 'sine', 0.07),
+                score: () => tone(640, 960, 0.11, 'triangle', 0.08),
+                coin: () => {
+                    tone(880, 1174, 0.09, 'triangle', 0.09, 0);
+                    tone(1174, 1568, 0.14, 'triangle', 0.09, 0.08);
+                },
+                hit: () => tone(210, 110, 0.12, 'sawtooth', 0.08),
+                boom: () => tone(150, 42, 0.24, 'sawtooth', 0.11),
+                err: () => tone(220, 150, 0.16, 'square', 0.07),
+                toggle: () => { muted = !muted; persistMute(); return muted; },
+                setMuted: val => { muted = Boolean(val); persistMute(); return muted; },
+                isMuted: () => muted
+            };
+        })();
+
+        // ==================== TOAST, WALLET & HIGHSCORES ====================
+        let toastTimer = null;
+        function toast(msg, borderColor = '#00f3ff') {
+            const box = document.getElementById('toast-box');
+            const label = document.getElementById('toast-msg');
+            if (!box || !label) return;
+            label.textContent = msg;
+            label.style.borderColor = borderColor;
+            box.classList.remove('opacity-0', 'translate-y-2');
+            box.classList.add('opacity-100', 'translate-y-0');
+            if (toastTimer) clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                box.classList.remove('opacity-100', 'translate-y-0');
+                box.classList.add('opacity-0', 'translate-y-2');
+            }, 2200);
+        }
+
+        const WALLET_KEY = 'nextgen_wallet_v1';
+        const BEST_KEY = 'nextgen_best_scores_v1';
+        const SNAPSHOT_KEY = 'nextgen_full_save_v1';
+        const MINE_SAVE_KEY = 'nextgen_3d_mine_save_v1';
+        const DEV_PASS = '20121405';
+        let devAuthenticated = false;
+
+        function readWindowBackup() {
+            try {
+                if (!window.name) return null;
+                const parsed = JSON.parse(window.name);
+                return parsed && typeof parsed === 'object' && parsed.__nextgenSave ? parsed.__nextgenSave : null;
+            } catch (_) {
+                return null;
+            }
+        }
+
+        function writeWindowBackup(payload) {
+            try {
+                window.name = JSON.stringify({ __nextgenSave: payload });
+            } catch (_) {}
+        }
+
+        function readStoredJson(key, fallback) {
+            try {
+                const raw = localStorage.getItem(key);
+                if (raw) return JSON.parse(raw);
+            } catch (_) {}
+            try {
+                const rawSess = sessionStorage.getItem(key);
+                if (rawSess) return JSON.parse(rawSess);
+            } catch (_) {}
+            return fallback;
+        }
+
+        function writeStoredJson(key, value) {
+            const str = JSON.stringify(value);
+            try { localStorage.setItem(key, str); } catch (_) {}
+            try { sessionStorage.setItem(key, str); } catch (_) {}
+        }
+
+        const winBackup = readWindowBackup();
+
+        function defaultWallet() {
+            return {
+                coins: 0,
+                unlocked: ['gravity_runner', 'game_2048'],
+                freePlayAll: false
+            };
+        }
+
+        let wallet = (() => {
+            const base = defaultWallet();
+            const parsed = readStoredJson(WALLET_KEY, (winBackup && winBackup.wallet) || null);
+            if (!parsed) return base;
+            return {
+                coins: Number(parsed.coins) || 0,
+                unlocked: Array.isArray(parsed.unlocked) && parsed.unlocked.length ? Array.from(new Set(parsed.unlocked)) : base.unlocked,
+                freePlayAll: Boolean(parsed.freePlayAll)
+            };
+        })();
+
+        function saveAllProgress() {
+            const safeMine = typeof mineState !== 'undefined' ? mineState : defaultMineSave();
+            const safeBest = typeof bestScores !== 'undefined' ? bestScores : {};
+            writeStoredJson(WALLET_KEY, wallet);
+            writeStoredJson(BEST_KEY, safeBest);
+            writeStoredJson(MINE_SAVE_KEY, safeMine);
+            const snapshot = {
+                wallet,
+                bestScores: safeBest,
+                mineState: safeMine,
+                muted: Sound.isMuted(),
+                savedAt: Date.now()
+            };
+            writeStoredJson(SNAPSHOT_KEY, snapshot);
+            writeWindowBackup(snapshot);
+        }
+
+        function saveWallet() {
+            saveAllProgress();
+        }
+
+        function isGameUnlocked(gameId) {
+            return Boolean(wallet.freePlayAll) || wallet.unlocked.includes(gameId);
+        }
+
+        function updateWalletUI() {
+            const totalGames = typeof GAMES_CATALOG !== 'undefined' ? GAMES_CATALOG.length : 34;
+            const unlockedCount = wallet.freePlayAll
+                ? totalGames
+                : new Set(wallet.unlocked).size;
+            const topCoins = document.getElementById('top-wallet-coins');
+            const lobbyCoins = document.getElementById('lobby-wallet-coins');
+            const lobbyCount = document.getElementById('lobby-unlocked-count');
+            const devBadge = document.getElementById('dev-mode-badge');
+            if (topCoins) topCoins.textContent = Math.floor(wallet.coins).toLocaleString('de-DE');
+            if (lobbyCoins) lobbyCoins.textContent = Math.floor(wallet.coins).toLocaleString('de-DE');
+            if (lobbyCount) lobbyCount.textContent = `${unlockedCount} / ${totalGames}`;
+            if (devBadge) devBadge.classList.toggle('hidden', !wallet.freePlayAll);
+        }
+
+        function earnCoins(amount, reason = 'Bonus') {
+            const add = Math.max(0, Math.floor(amount));
+            wallet.coins += add;
+            saveWallet();
+            updateWalletUI();
+            toast(`+${add} Coins (${reason})`, '#f59e0b');
+        }
+
+        function buyGame(gameId) {
+            const g = GAMES_CATALOG.find(item => item.id === gameId);
+            if (!g) return;
+            if (isGameUnlocked(gameId)) {
+                launchGame(gameId);
+                return;
+            }
+            const price = wallet.freePlayAll ? 0 : g.price;
+            if (wallet.coins < price) {
+                Sound.err();
+                toast(`Zu wenig Coins! Du brauchst ${price} Coins.`, '#f43f5e');
+                return;
+            }
+            wallet.coins -= price;
+            if (!wallet.unlocked.includes(gameId)) wallet.unlocked.push(gameId);
+            saveWallet();
+            updateWalletUI();
+            Sound.coin();
+            toast(`"${g.name}" freigeschaltet!`, '#10b981');
+            renderLobby();
+        }
+
+        let bestScores = (() => {
+            const parsed = readStoredJson(BEST_KEY, (winBackup && winBackup.bestScores) || {});
+            return parsed && typeof parsed === 'object' ? parsed : {};
+        })();
+
+        function getBest(gameId) {
+            return Number(bestScores[gameId] || 0);
+        }
+
+        function setBest(gameId, score) {
+            const val = Math.max(0, Math.floor(Number(score) || 0));
+            const prev = getBest(gameId);
+            if (val > prev) {
+                bestScores[gameId] = val;
+                saveAllProgress();
+                return val;
+            }
+            return prev;
+        }
+
+        // ==================== SPIELKATALOG (34 GAMES: 2 GRATIS RETRO-STARTER + 32 KAUFBARE GAMES) ====================
+        const GAMES_CATALOG = [
+            {
+                id: 'depth_mine_3d',
+                name: 'Depth Core 3D Mine',
+                cat: '3d',
+                catLabel: '3D-Mining',
+                price: 350,
+                icon: 'fa-pickaxe',
+                accent: 'from-cyan-500/20 to-blue-600/20 border-cyan-500/40 text-ng-cyan',
+                desc: 'Grabe dich in 3D durch Erde, Gestein & seltene Erze, verkaufe Beute und verdiene Coins.',
+                controls: 'WASD/Pfeile: Gehen · Space: Springen · Maus-Ziehen/Q,E: Kamera · Linksklick/F: Graben · U: Shop'
+            },
+            {
+                id: 'gravity_runner',
+                name: 'Retro Snake',
+                cat: 'action',
+                catLabel: 'Retro Starter',
+                price: 0,
+                icon: 'fa-grip-lines',
+                accent: 'from-lime-500/20 to-emerald-500/20 border-lime-400/40 text-lime-300',
+                desc: 'Schlichtes Retro-Snake: Blöcke sammeln, Punkte machen und schneller Coins verdienen.',
+                controls: 'Pfeiltasten / WASD zum Steuern'
+            },
+            {
+                id: 'game_2048',
+                name: 'Retro Pong',
+                cat: 'puzzle',
+                catLabel: 'Retro Starter',
+                price: 0,
+                icon: 'fa-table-tennis-paddle-ball',
+                accent: 'from-slate-500/20 to-zinc-500/20 border-slate-400/40 text-slate-200',
+                desc: 'Klassisches schlichtes Pong gegen den Computer – schneller Coin-Verdienst.',
+                controls: 'Pfeile hoch/runter oder W/S oder Maus/Touch'
+            },
+            {
+                id: 'cyber_slasher',
+                name: 'Cyber Slasher',
+                cat: 'action',
+                catLabel: 'Action',
+                price: 110,
+                icon: 'fa-khanda',
+                accent: 'from-rose-500/20 to-amber-500/20 border-rose-500/40 text-ng-rose',
+                desc: 'Zerschneide Ziele für Combos und weiche roten Bomben aus.',
+                controls: 'Maus bewegen / Finger wischen über Ziele'
+            },
+            {
+                id: 'core_defense',
+                name: 'Core Defense',
+                cat: 'action',
+                catLabel: 'Action',
+                price: 120,
+                icon: 'fa-shield-halved',
+                accent: 'from-violet-500/20 to-cyan-500/20 border-violet-500/40 text-ng-violet',
+                desc: 'Verteidige den zentralen Energiekern in 360° gegen anrückende Drohnenwellen.',
+                controls: 'Maus / Touch zum Zielen & Feuern'
+            },
+            {
+                id: 'helix_drop',
+                name: 'Helix Drop',
+                cat: 'skill',
+                catLabel: 'Geschick & Physik',
+                price: 140,
+                icon: 'fa-layer-group',
+                accent: 'from-emerald-500/20 to-cyan-500/20 border-emerald-500/40 text-ng-emerald',
+                desc: 'Drehe den Turm und lasse den Ball durch die Lücken fallen.',
+                controls: 'A/D oder Pfeile links/rechts oder Maus/Touch ziehen'
+            },
+            {
+                id: 'neon_drift',
+                name: 'Neon Drift',
+                cat: 'skill',
+                catLabel: 'Geschick & Physik',
+                price: 160,
+                icon: 'fa-gauge-high',
+                accent: 'from-amber-500/20 to-rose-500/20 border-amber-500/40 text-ng-amber',
+                desc: 'Drifte um Kurven und sammle Zeit-Checkpoints ein.',
+                controls: 'WASD / Pfeile zum Lenken & Gasgeben'
+            },
+            {
+                id: 'cosmic_golf',
+                name: 'Cosmic Mini Golf',
+                cat: 'skill',
+                catLabel: 'Geschick & Physik',
+                price: 180,
+                icon: 'fa-golf-ball-tee',
+                accent: 'from-emerald-500/20 to-lime-500/20 border-emerald-400/40 text-emerald-300',
+                desc: 'Spiele 5 Weltraum-Bahnen in möglichst wenigen Schlägen.',
+                controls: 'Ziehen & loslassen auf dem Ball'
+            },
+            {
+                id: 'orbital_slingshot',
+                name: 'Orbital Slingshot',
+                cat: 'skill',
+                catLabel: 'Geschick & Physik',
+                price: 220,
+                icon: 'fa-globe',
+                accent: 'from-indigo-500/20 to-cyan-500/20 border-indigo-400/40 text-indigo-300',
+                desc: 'Nutze Planeten-Schwerkraft, um deine Sonde ins Ziel-Portal zu schleudern.',
+                controls: 'Vom Raumschiff wegziehen & loslassen'
+            },
+            {
+                id: 'sky_stack',
+                name: 'Sky Tower Stack',
+                cat: 'skill',
+                catLabel: 'Geschick & Physik',
+                price: 250,
+                icon: 'fa-building',
+                accent: 'from-purple-500/20 to-pink-500/20 border-purple-400/40 text-purple-300',
+                desc: 'Stoppe gleitende Blöcke im perfekten Moment für einen riesigen Turm.',
+                controls: 'Leertaste / Klick / Tap zum Platzieren'
+            },
+            {
+                id: 'rhythm_pulse',
+                name: 'Rhythm Pulse',
+                cat: 'skill',
+                catLabel: 'Geschick & Physik',
+                price: 280,
+                icon: 'fa-wave-square',
+                accent: 'from-cyan-500/20 to-fuchsia-500/20 border-cyan-400/40 text-ng-cyan',
+                desc: 'Triff ankommende Beats auf 4 Bahnen genau auf der Linie.',
+                controls: 'Tasten D, F, J, K oder Klick/Tap auf Bahnen'
+            },
+            {
+                id: 'laser_mirror',
+                name: 'Laser Mirror',
+                cat: 'puzzle',
+                catLabel: 'Puzzle & Reflex',
+                price: 300,
+                icon: 'fa-lightbulb',
+                accent: 'from-rose-500/20 to-violet-500/20 border-rose-400/40 text-rose-300',
+                desc: 'Drehe Spiegel, um den Laserstrahl ins grüne Ziel zu lenken.',
+                controls: 'Klick / Tap auf Spiegel zum Drehen'
+            },
+            {
+                id: 'color_flood',
+                name: 'Color Flood',
+                cat: 'puzzle',
+                catLabel: 'Puzzle & Reflex',
+                price: 320,
+                icon: 'fa-fill-drip',
+                accent: 'from-violet-500/20 to-emerald-500/20 border-violet-400/40 text-violet-300',
+                desc: 'Flute das gesamte Raster in maximal 22 Zügen mit einer Farbe.',
+                controls: 'Klick / Tap auf eine der 6 Farben unten'
+            },
+            {
+                id: 'plasma_dash',
+                name: 'Plasma Dash',
+                cat: 'action',
+                catLabel: 'Action',
+                price: 360,
+                icon: 'fa-jet-fighter-up',
+                accent: 'from-sky-500/20 to-indigo-500/20 border-sky-400/40 text-sky-300',
+                desc: 'Steuere deinen Gleiter hoch und runter durch enge Energie-Tore.',
+                controls: 'W/S oder Pfeile hoch/runter oder Maus/Touch halten'
+            },
+            {
+                id: 'volt_catcher',
+                name: 'Volt Catcher',
+                cat: 'action',
+                catLabel: 'Action',
+                price: 450,
+                icon: 'fa-magnet',
+                accent: 'from-yellow-500/20 to-amber-500/20 border-yellow-400/40 text-yellow-300',
+                desc: 'Fange goldene Energiekerne mit deinem Schild auf und meide rote Störer.',
+                controls: 'Maus bewegen / Finger wischen'
+            },
+            {
+                id: 'nova_breaker',
+                name: 'Nova Breaker',
+                cat: 'action',
+                catLabel: 'Action',
+                price: 500,
+                icon: 'fa-border-all',
+                accent: 'from-fuchsia-500/20 to-cyan-500/20 border-fuchsia-400/40 text-fuchsia-300',
+                desc: 'Zerschmettere alle Neon-Blöcke mit deinem Energieball und Schläger.',
+                controls: 'A/D oder Pfeile links/rechts oder Maus/Touch'
+            },
+            {
+                id: 'pendulum_swing',
+                name: 'Pendulum Swing',
+                cat: 'skill',
+                catLabel: 'Geschick & Physik',
+                price: 560,
+                icon: 'fa-circle-notch',
+                accent: 'from-teal-500/20 to-emerald-500/20 border-teal-400/40 text-teal-300',
+                desc: 'Schwinge im richtigen Takt vorwärts und triff schwebende Ringe.',
+                controls: 'Leertaste / Klick / Tap zum Schwingen'
+            },
+            {
+                id: 'magnet_hop',
+                name: 'Magnet Hop',
+                cat: 'skill',
+                catLabel: 'Geschick & Physik',
+                price: 620,
+                icon: 'fa-up-down',
+                accent: 'from-purple-500/20 to-blue-500/20 border-purple-400/40 text-purple-300',
+                desc: 'Springe von Plattform zu Plattform immer höher in den Orbit.',
+                controls: 'A/D oder Pfeile links/rechts oder Maus/Touch'
+            },
+            {
+                id: 'reflex_matrix',
+                name: 'Reflex Matrix',
+                cat: 'puzzle',
+                catLabel: 'Puzzle & Reflex',
+                price: 680,
+                icon: 'fa-crosshairs',
+                accent: 'from-emerald-500/20 to-teal-500/20 border-emerald-400/40 text-emerald-300',
+                desc: 'Treffe so viele leuchtende Zielkreise wie möglich bevor die Zeit abläuft.',
+                controls: 'Schnell auf leuchtende Kreise klicken / tippen'
+            },
+            {
+                id: 'cyber_simon',
+                name: 'Cyber Sequence',
+                cat: 'puzzle',
+                catLabel: 'Puzzle & Reflex',
+                price: 750,
+                icon: 'fa-brain',
+                accent: 'from-violet-500/20 to-rose-500/20 border-violet-400/40 text-violet-300',
+                desc: 'Merke dir die aufleuchtende Farbfolge und spiele sie fehlerfrei nach.',
+                controls: 'Klick / Tap auf die 4 leuchtenden Felder'
+            },
+            // ==================== 10 WEITERE MINI-GAMES ====================
+            {
+                id: 'turbo_lane',
+                name: 'Turbo Lane',
+                cat: 'action',
+                catLabel: 'Action',
+                price: 790,
+                icon: 'fa-road',
+                accent: 'from-cyan-500/20 to-emerald-500/20 border-cyan-400/40 text-ng-cyan',
+                desc: 'Wechsle blitzschnell zwischen 3 Fahrspuren und weiche Blockaden aus.',
+                controls: 'A/D oder Pfeile links/rechts oder Klick/Tap links/rechts'
+            },
+            {
+                id: 'meteor_dodger',
+                name: 'Meteor Dodger',
+                cat: 'action',
+                catLabel: 'Action',
+                price: 830,
+                icon: 'fa-meteor',
+                accent: 'from-orange-500/20 to-rose-500/20 border-orange-400/40 text-orange-300',
+                desc: 'Überlebe einen dichten Meteoritenschauer und sammle Sternkerne.',
+                controls: 'WASD / Pfeile oder Maus/Touch'
+            },
+            {
+                id: 'pulse_shooter',
+                name: 'Pulse Shooter',
+                cat: 'action',
+                catLabel: 'Action',
+                price: 870,
+                icon: 'fa-crosshairs',
+                accent: 'from-rose-500/20 to-fuchsia-500/20 border-rose-400/40 text-rose-300',
+                desc: 'Bewege dich unten und schieße anrückende Ziele ab bevor sie landen.',
+                controls: 'A/D oder Pfeile + Leertaste / Klick zum Schießen'
+            },
+            {
+                id: 'shield_orbit',
+                name: 'Shield Orbit',
+                cat: 'action',
+                catLabel: 'Action',
+                price: 910,
+                icon: 'fa-dharmachakra',
+                accent: 'from-amber-500/20 to-orange-500/20 border-amber-400/40 text-ng-amber',
+                desc: 'Drehe deinen Schutzschild um den Kern und blocke rote Funken.',
+                controls: 'A/D oder Pfeile links/rechts oder Maus/Touch'
+            },
+            {
+                id: 'hover_glide',
+                name: 'Hover Glide',
+                cat: 'skill',
+                catLabel: 'Geschick & Physik',
+                price: 950,
+                icon: 'fa-wind',
+                accent: 'from-sky-500/20 to-cyan-500/20 border-sky-400/40 text-sky-300',
+                desc: 'Gleite durch Aufwinde und fädele dich durch schwebende Ringe.',
+                controls: 'W/S oder Pfeile hoch/runter oder Maus/Touch'
+            },
+            {
+                id: 'bounce_tunnel',
+                name: 'Bounce Tunnel',
+                cat: 'skill',
+                catLabel: 'Geschick & Physik',
+                price: 990,
+                icon: 'fa-basketball',
+                accent: 'from-emerald-500/20 to-teal-500/20 border-emerald-400/40 text-emerald-300',
+                desc: 'Hüpfe im Korridor vorwärts und meide obere & untere Stacheln.',
+                controls: 'Leertaste / Klick / Tap für Extra-Sprung'
+            },
+            {
+                id: 'gravity_flip_2',
+                name: 'Flip Runner',
+                cat: 'skill',
+                catLabel: 'Geschick & Physik',
+                price: 1040,
+                icon: 'fa-arrows-up-down',
+                accent: 'from-violet-500/20 to-indigo-500/20 border-violet-400/40 text-violet-300',
+                desc: 'Wechsle zwischen Boden und Decke, um Laserblöcken auszuweichen.',
+                controls: 'Leertaste / Klick / Tap zum Wechseln'
+            },
+            {
+                id: 'target_rush',
+                name: 'Target Rush',
+                cat: 'puzzle',
+                catLabel: 'Puzzle & Reflex',
+                price: 1090,
+                icon: 'fa-bullseye',
+                accent: 'from-lime-500/20 to-emerald-500/20 border-lime-400/40 text-lime-300',
+                desc: 'Triff schrumpfende Zielkreise mit Bonus für schnelle Treffer.',
+                controls: 'Klick / Tap auf Ziele'
+            },
+            {
+                id: 'grid_match',
+                name: 'Grid Pair',
+                cat: 'puzzle',
+                catLabel: 'Puzzle & Reflex',
+                price: 1140,
+                icon: 'fa-clone',
+                accent: 'from-fuchsia-500/20 to-purple-500/20 border-fuchsia-400/40 text-fuchsia-300',
+                desc: 'Finde alle passenden Symbolpaare im Raster in möglichst wenig Zügen.',
+                controls: 'Klick / Tap auf Karten'
+            },
+            {
+                id: 'code_breaker',
+                name: 'Number Lock',
+                cat: 'puzzle',
+                catLabel: 'Puzzle & Reflex',
+                price: 1200,
+                icon: 'fa-hashtag',
+                accent: 'from-cyan-500/20 to-violet-500/20 border-cyan-400/40 text-ng-cyan',
+                desc: 'Klicke die Zahlen 1 bis 12 so schnell wie möglich in aufsteigender Reihenfolge.',
+                controls: 'Klick / Tap auf die nächste Zahl'
+            },
+            // ==================== 3 TEURESTE 3D-MINING-SPIELE ====================
+            {
+                id: 'voxel_quarry_3d',
+                name: 'Voxel Quarry 3D',
+                cat: '3d',
+                catLabel: '3D-Mining',
+                price: 1850,
+                icon: 'fa-cubes',
+                accent: 'from-amber-500/25 to-orange-600/25 border-amber-400/50 text-ng-amber',
+                desc: 'Teures 3D-Mining-Spiel im Steinbruch: Baue dichte Gesteins- und Erzblöcke in 3D ab.',
+                controls: 'WASD/Pfeile: Gehen · Space: Springen · Maus-Ziehen/Q,E: Kamera · Linksklick/F: Graben · U: Shop'
+            },
+            {
+                id: 'crystal_cavern_3d',
+                name: 'Crystal Cavern 3D',
+                cat: '3d',
+                catLabel: '3D-Mining',
+                price: 2400,
+                icon: 'fa-gem',
+                accent: 'from-cyan-400/25 to-purple-600/25 border-cyan-300/50 text-ng-cyan',
+                desc: 'Teures 3D-Höhlen-Mining: Grabe nach wertvollen Kristallen und Aether-Adern in der Tiefe.',
+                controls: 'WASD/Pfeile: Gehen · Space: Springen · Maus-Ziehen/Q,E: Kamera · Linksklick/F: Graben · U: Shop'
+            },
+            {
+                id: 'magma_core_3d',
+                name: 'Magma Core 3D',
+                cat: '3d',
+                catLabel: '3D-Mining',
+                price: 3200,
+                icon: 'fa-fire-flame-curved',
+                accent: 'from-rose-500/25 to-amber-500/25 border-rose-400/50 text-ng-rose',
+                desc: 'Das teuerste 3D-Mining-Spiel: Grabe in glühenden Tiefen nach extrem seltenen Erzen.',
+                controls: 'WASD/Pfeile: Gehen · Space: Springen · Maus-Ziehen/Q,E: Kamera · Linksklick/F: Graben · U: Shop'
+            }
+        ];
+
+        // ==================== LOBBY RENDERING & NAVIGATION ====================
+        const lobbyView = document.getElementById('lobby-view');
+        const playView = document.getElementById('play-view');
+        const gamesGrid = document.getElementById('games-grid');
+        const btnBackLobby = document.getElementById('btn-back-lobby');
+        const stageOverlay = document.getElementById('stage-overlay');
+
+        let currentCategory = 'all';
+        let activeGameId = null;
+        let activeRunner = null;
+
+        function renderLobby() {
+            const filtered = currentCategory === 'all'
+                ? GAMES_CATALOG
+                : GAMES_CATALOG.filter(g => g.cat === currentCategory);
+
+            gamesGrid.innerHTML = filtered.map(g => {
+                const unlocked = isGameUnlocked(g.id);
+                const priceToPay = wallet.freePlayAll ? 0 : g.price;
+                const canAfford = wallet.coins >= priceToPay;
+                const best = g.id === 'depth_mine_3d' ? `${(mineState.maxDepthReached || 0).toFixed(1)}m` : getBest(g.id);
+                return `
+                    <article data-game-id="${g.id}" class="game-card ${unlocked ? 'cursor-pointer hover:-translate-y-0.5 hover:border-ng-cyan/60' : 'border-ng-amber/30'} rounded-2xl bg-ng-panel hover:bg-ng-card border border-ng-border p-4 flex flex-col justify-between gap-4 transition-all shadow-lg">
+                        <div>
+                            <div class="flex items-center justify-between gap-2 mb-3">
+                                <div class="w-11 h-11 rounded-2xl bg-gradient-to-br ${g.accent} border flex items-center justify-center text-lg">
+                                    <i class="fa-solid ${g.icon}"></i>
+                                </div>
+                                <span class="text-[10px] uppercase tracking-wider px-2.5 py-1 rounded-full bg-ng-bg border border-ng-border text-slate-300 font-semibold">${g.catLabel}</span>
+                            </div>
+                            <h3 class="font-display font-bold text-base text-white mb-1 flex items-center gap-2">
+                                ${!unlocked ? '<i class="fa-solid fa-lock text-ng-amber text-xs"></i>' : ''}
+                                <span>${g.name}</span>
+                            </h3>
+                            <p class="text-xs text-slate-400 leading-relaxed">${g.desc}</p>
+                        </div>
+                        <div class="pt-3 border-t border-ng-border/70 flex items-center justify-between text-xs gap-2">
+                            <span class="text-slate-400">${g.id === 'depth_mine_3d' ? 'Max. Tiefe:' : 'Rekord:'} <strong class="font-display text-ng-amber">${best}</strong></span>
+                            ${unlocked
+                                ? `<span class="text-ng-cyan font-bold flex items-center gap-1">Spielen <i class="fa-solid fa-arrow-right text-[10px]"></i></span>`
+                                : `<button type="button" data-buy-game="${g.id}" class="buy-game-btn px-3 py-1.5 rounded-xl font-display font-bold text-[11px] flex items-center gap-1.5 transition-all ${canAfford ? 'bg-ng-amber hover:brightness-110 text-slate-950' : 'bg-ng-bg border border-ng-border text-slate-400'}">
+                                    <i class="fa-solid fa-coins"></i> ${priceToPay === 0 ? 'Gratis holen' : `Kaufen (${priceToPay})`}
+                                   </button>`
+                            }
+                        </div>
+                    </article>
+                `;
+            }).join('');
+
+            document.querySelectorAll('.buy-game-btn').forEach(btn => {
+                btn.addEventListener('click', e => {
+                    e.stopPropagation();
+                    const gid = btn.getAttribute('data-buy-game');
+                    buyGame(gid);
+                });
+            });
+
+            document.querySelectorAll('.game-card').forEach(card => {
+                card.addEventListener('click', () => {
+                    const gid = card.getAttribute('data-game-id');
+                    if (!isGameUnlocked(gid)) {
+                        const g = GAMES_CATALOG.find(item => item.id === gid);
+                        Sound.err();
+                        toast(`Kaufe "${g ? g.name : 'dieses Spiel'}" zuerst mit Coins!`, '#f59e0b');
+                        return;
+                    }
+                    Sound.click();
+                    launchGame(gid);
+                });
+            });
+
+            document.getElementById('top-mine-credits').textContent = (mineState.credits || 0).toLocaleString('de-DE');
+            updateWalletUI();
+        }
+
+        function showLobby() {
+            if (activeRunner && typeof activeRunner.destroy === 'function') {
+                activeRunner.destroy();
+            }
+            activeRunner = null;
+            activeGameId = null;
+            stageOverlay.classList.add('hidden');
+            playView.classList.add('hidden');
+            lobbyView.classList.remove('hidden');
+            btnBackLobby.classList.add('hidden');
+            renderLobby();
+        }
+
+        function setStageScore(val) {
+            document.getElementById('stage-score').textContent = Math.floor(val).toLocaleString('de-DE');
+            if (activeGameId && !activeGameId.endsWith('_3d')) {
+                const best = setBest(activeGameId, val);
+                document.getElementById('stage-best').textContent = best.toLocaleString('de-DE');
+            }
+        }
+
+        function showStageEnd(title, desc, score) {
+            const best = setBest(activeGameId, score);
+            const isFastRetroStarter = activeGameId === 'gravity_runner' || activeGameId === 'game_2048';
+            const earnedCoins = isFastRetroStarter
+                ? Math.max(45, Math.min(360, Math.floor(score / 3) + 45))
+                : Math.max(15, Math.min(180, Math.floor(score / 8) + 15));
+            wallet.coins += earnedCoins;
+            saveWallet();
+            updateWalletUI();
+
+            document.getElementById('overlay-title').textContent = title;
+            document.getElementById('overlay-desc').textContent = desc;
+            document.getElementById('overlay-score').textContent = Math.floor(score).toLocaleString('de-DE');
+            const earnedEl = document.getElementById('overlay-earned');
+            if (earnedEl) earnedEl.textContent = `+${earnedCoins} Coins`;
+            document.getElementById('overlay-best').textContent = best.toLocaleString('de-DE');
+            stageOverlay.classList.remove('hidden');
+        }
+
+        // ==================== 2D CANVAS HELPER ====================
+        const canvas2D = document.getElementById('arcade-2d-canvas');
+        const ctx2D = canvas2D.getContext('2d');
+        const mine3DHost = document.getElementById('mine-3d-host');
+        const mineShopShortcut = document.getElementById('btn-mine-shop-shortcut');
+
+        function resize2DCanvas() {
+            const parent = canvas2D.parentElement;
+            if (!parent) return { w: 600, h: 400 };
+            const rect = parent.getBoundingClientRect();
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            canvas2D.width = Math.max(300, Math.floor(rect.width * dpr));
+            canvas2D.height = Math.max(260, Math.floor(rect.height * dpr));
+            ctx2D.setTransform(dpr, 0, 0, dpr, 0, 0);
+            return { w: rect.width, h: rect.height };
+        }
+
+        // ==================== 3D MINE ENGINE (THREE.JS) ====================
+        const BLOCK_TYPES = {
+            grass:     { id: 'grass',     name: 'Oberboden',     color: 0x3b7a3e, hp: 16,  tier: 1, value: 0,   ore: false },
+            dirt:      { id: 'dirt',      name: 'Erde',          color: 0x6d4c3d, hp: 20,  tier: 1, value: 0,   ore: false },
+            stone:     { id: 'stone',     name: 'Gestein',       color: 0x4b5563, hp: 36,  tier: 1, value: 0,   ore: false },
+            deepslate: { id: 'deepslate', name: 'Tiefengestein', color: 0x2a3142, hp: 65,  tier: 2, value: 0,   ore: false },
+            obsidian:  { id: 'obsidian',  name: 'Magmagestein',  color: 0x1c142b, hp: 115, tier: 3, value: 0,   ore: false },
+            coal:      { id: 'coal',      name: 'Kohle-Erz',     color: 0x1e293b, hp: 38,  tier: 1, value: 12,  ore: true, gemColor: 0x0f172a },
+            copper:    { id: 'copper',    name: 'Kupfer-Erz',    color: 0xb45309, hp: 48,  tier: 1, value: 24,  ore: true, gemColor: 0xf97316 },
+            iron:      { id: 'iron',      name: 'Eisen-Erz',     color: 0x94a3b8, hp: 68,  tier: 2, value: 45,  ore: true, gemColor: 0xe2e8f0 },
+            gold:      { id: 'gold',      name: 'Gold-Erz',      color: 0xd97706, hp: 92,  tier: 2, value: 85,  ore: true, gemColor: 0xfacc15 },
+            crystal:   { id: 'crystal',   name: 'Diamant-Erz',   color: 0x0284c7, hp: 130, tier: 3, value: 160, ore: true, gemColor: 0x00f3ff },
+            aether:    { id: 'aether',    name: 'Aether-Core',   color: 0x7e22ce, hp: 190, tier: 4, value: 320, ore: true, gemColor: 0xd946ef }
+        };
+        const PICKAXES = [
+            { level: 0, name: 'Rostige Hacke',    damage: 18,  cooldown: 0.32, maxTier: 1, reach: 4.8, color: 0x9ca3af, cost: 0,    desc: 'Starter-Hacke für Erde, Kohle & Kupfer.' },
+            { level: 1, name: 'Eisenhacke',       damage: 34,  cooldown: 0.26, maxTier: 2, reach: 5.2, color: 0xe2e8f0, cost: 150,  desc: 'Knackt Gestein, Eisen und Gold.' },
+            { level: 2, name: 'Stahlhacke',       damage: 58,  cooldown: 0.21, maxTier: 2, reach: 5.6, color: 0x38bdf8, cost: 450,  desc: 'Schnellerer Schlag & Tiefengestein.' },
+            { level: 3, name: 'Laser-Hacke',      damage: 90,  cooldown: 0.17, maxTier: 3, reach: 6.2, color: 0x00f3ff, cost: 1150, desc: 'Schneidet durch Diamant-Erz & Magmagestein.' },
+            { level: 4, name: 'Plasma-Bohrpicke', damage: 140, cooldown: 0.13, maxTier: 4, reach: 7.0, color: 0xe879f9, cost: 2600, desc: 'Maximale Kraft für Aether-Core.' }
+        ];
+        const GEAR_UPGRADES = {
+            bag:   { id: 'bag',   name: 'Rucksack',    icon: 'fa-backpack',       baseCost: 110, costMult: 1.75, maxLevel: 10, getStat: l => 12 + l * 8, fmt: l => `${12 + l * 8} Plätze`, desc: 'Mehr Platz für abgebaute Erze.' },
+            speed: { id: 'speed', name: 'Exoskelett',  icon: 'fa-person-running', baseCost: 130, costMult: 1.70, maxLevel: 7,  getStat: l => 6.2 + l * 0.75, fmt: l => `${(6.2 + l * 0.75).toFixed(1)} m/s`, desc: 'Schneller laufen & höher springen.' },
+            light: { id: 'light', name: 'Grubenlampe', icon: 'fa-lightbulb',      baseCost: 100, costMult: 1.65, maxLevel: 7,  getStat: l => 14 + l * 4, fmt: l => `${14 + l * 4} m Licht`, desc: 'Helleres Licht in dunklen Tiefen.' }
+        };
+
+        function defaultMineSave() {
+            return { credits: 0, pickaxeLevel: 0, bagLevel: 0, speedLevel: 0, lightLevel: 0, maxDepthReached: 0, inventory: {} };
+        }
+        let mineState = (() => {
+            const parsed = readStoredJson(MINE_SAVE_KEY, (winBackup && winBackup.mineState) || null);
+            return parsed ? Object.assign(defaultMineSave(), parsed) : defaultMineSave();
+        })();
+        function saveMine() {
+            saveAllProgress();
+        }
+        function getMineBagCount() { return Object.values(mineState.inventory || {}).reduce((a, b) => a + (b || 0), 0); }
+        function getMineBagCap() { return GEAR_UPGRADES.bag.getStat(mineState.bagLevel); }
+        function getMineInvValue() {
+            let s = 0;
+            for (const [k, v] of Object.entries(mineState.inventory || {})) {
+                if (v > 0 && BLOCK_TYPES[k]) s += v * BLOCK_TYPES[k].value;
+            }
+            return s;
+        }
+        function sellMineOres() {
+            const val = getMineInvValue();
+            if (val <= 0) { toast('Keine Erze im Rucksack!', '#f43f5e'); Sound.err(); return; }
+            const bonusCoins = Math.max(10, Math.floor(val / 4));
+            mineState.credits += val;
+            mineState.inventory = {};
+            wallet.coins += bonusCoins;
+            saveMine();
+            saveWallet();
+            updateMineHUD();
+            updateWalletUI();
+            if (!document.getElementById('mine-shop-modal').classList.contains('hidden')) renderMineShop();
+            Sound.coin();
+            toast(`+${val} Cr & +${bonusCoins} Coins erhalten!`, '#10b981');
+        }
+        function updateMineHUD() {
+            document.getElementById('mine-hud-bag').textContent = `${getMineBagCount()} / ${getMineBagCap()}`;
+            document.getElementById('mine-shop-credits').textContent = mineState.credits.toLocaleString('de-DE');
+            document.getElementById('top-mine-credits').textContent = mineState.credits.toLocaleString('de-DE');
+        }
+        function renderMineShop() {
+            document.getElementById('mine-pickaxe-grid').innerHTML = PICKAXES.map(p => {
+                const owned = mineState.pickaxeLevel >= p.level;
+                const next = mineState.pickaxeLevel + 1 === p.level;
+                const ok = mineState.credits >= p.cost;
+                return `
+                    <div class="rounded-2xl bg-ng-card border ${owned ? 'border-ng-emerald/40' : next ? 'border-ng-cyan/50' : 'border-ng-border'} p-4 flex flex-col justify-between gap-3">
+                        <div>
+                            <div class="flex items-center justify-between mb-1">
+                                <span class="font-display font-bold text-sm text-white">${p.name}</span>
+                                <span class="text-[11px] px-2 py-0.5 rounded bg-ng-bg text-slate-300">Tier ${p.maxTier}</span>
+                            </div>
+                            <p class="text-xs text-slate-400 mb-2">${p.desc}</p>
+                            <div class="text-[11px] text-slate-300 bg-ng-bg/80 rounded-xl p-2">Schaden: <strong class="text-ng-cyan">${p.damage}</strong> · Tempo: <strong class="text-ng-cyan">${(1 / p.cooldown).toFixed(1)}/s</strong></div>
+                        </div>
+                        <div class="flex justify-end">
+                            ${owned ? `<span class="text-xs font-bold text-ng-emerald">Ausgerüstet</span>`
+                            : next ? `<button data-mpick="${p.level}" class="mpick-btn px-3.5 py-1.5 rounded-xl font-display font-bold text-xs ${ok ? 'bg-ng-cyan text-slate-950' : 'bg-slate-800 text-slate-500'}">${p.cost} Cr</button>`
+                            : `<span class="text-xs text-slate-500">Stufe ${p.level} nötig</span>`}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            document.getElementById('mine-gear-grid').innerHTML = Object.values(GEAR_UPGRADES).map(g => {
+                const lvl = mineState[g.id + 'Level'];
+                const max = lvl >= g.maxLevel;
+                const cost = max ? 0 : Math.round(g.baseCost * Math.pow(g.costMult, lvl));
+                const ok = !max && mineState.credits >= cost;
+                return `
+                    <div class="rounded-2xl bg-ng-card border border-ng-border p-4 flex flex-col justify-between gap-3">
+                        <div>
+                            <div class="flex items-center justify-between mb-1">
+                                <span class="font-display font-bold text-sm text-white"><i class="fa-solid ${g.icon} text-ng-violet mr-1.5"></i>${g.name}</span>
+                                <span class="text-[11px] text-slate-400">Lv.${lvl}/${g.maxLevel}</span>
+                            </div>
+                            <p class="text-xs text-slate-400 mb-2">${g.desc}</p>
+                            <div class="text-xs bg-ng-bg/80 rounded-xl px-3 py-1.5 text-ng-emerald font-semibold">${g.fmt(lvl)}</div>
+                        </div>
+                        <div class="flex justify-end">
+                            ${max ? `<span class="text-xs font-bold text-ng-emerald">MAX</span>`
+                            : `<button data-mgear="${g.id}" class="mgear-btn px-3.5 py-1.5 rounded-xl font-display font-bold text-xs ${ok ? 'bg-ng-violet text-white' : 'bg-slate-800 text-slate-500'}">${cost} Cr</button>`}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            document.querySelectorAll('.mpick-btn').forEach(b => b.addEventListener('click', () => {
+                const lvl = Number(b.getAttribute('data-mpick'));
+                const p = PICKAXES[lvl];
+                if (!p || mineState.pickaxeLevel + 1 !== lvl || mineState.credits < p.cost) { Sound.err(); return; }
+                mineState.credits -= p.cost;
+                mineState.pickaxeLevel = lvl;
+                saveMine(); updateMineHUD(); renderMineShop(); Sound.coin();
+                toast(`${p.name} gekauft!`, '#00f3ff');
+            }));
+            document.querySelectorAll('.mgear-btn').forEach(b => b.addEventListener('click', () => {
+                const id = b.getAttribute('data-mgear');
+                const g = GEAR_UPGRADES[id];
+                const lvl = mineState[id + 'Level'];
+                if (!g || lvl >= g.maxLevel) return;
+                const cost = Math.round(g.baseCost * Math.pow(g.costMult, lvl));
+                if (mineState.credits < cost) { Sound.err(); return; }
+                mineState.credits -= cost;
+                mineState[id + 'Level'] = lvl + 1;
+                saveMine(); updateMineHUD(); renderMineShop(); Sound.coin();
+                toast(`${g.name} verbessert!`, '#a855f7');
+            }));
+        }
+
+        // Gemeinsame 3D-Mining-Engine (für Depth Core 3D Mine sowie teure 3D-Varianten)
+        function create3DMiningEngine(options = {}) {
+            const isStandard = options.mode === 'standard';
+            const theme = options.theme || {
+                bg: 0x070b14,
+                fog: 0x070b14,
+                oreBias: 0.28,
+                gemTint: 0x00f3ff,
+                hpMult: 1.0,
+                rewardMult: 1.0,
+                maxDepth: 42
+            };
+
+            const c3 = document.getElementById('mine-3d-canvas');
+            const rect = mine3DHost.getBoundingClientRect();
+            const renderer3 = new THREE.WebGLRenderer({ canvas: c3, antialias: true, powerPreference: 'high-performance' });
+            renderer3.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+            renderer3.setSize(Math.max(300, rect.width), Math.max(260, rect.height));
+
+            const scene3 = new THREE.Scene();
+            scene3.background = new THREE.Color(theme.bg);
+            scene3.fog = new THREE.FogExp2(theme.fog, 0.031);
+
+            const cam3 = new THREE.PerspectiveCamera(62, Math.max(1, rect.width) / Math.max(1, rect.height), 0.1, 120);
+            scene3.add(new THREE.HemisphereLight(0x88b4ff, 0x161b29, 0.8));
+            const dir3 = new THREE.DirectionalLight(0xffffff, 0.85);
+            dir3.position.set(14, 24, 12);
+            scene3.add(dir3);
+
+            const pLight = new THREE.PointLight(theme.gemTint, 1.95, GEAR_UPGRADES.light.getStat(mineState.lightLevel), 1.38);
+            scene3.add(pLight);
+
+            const geo = new THREE.BoxGeometry(1, 1, 1);
+            const edges = new THREE.EdgesGeometry(geo);
+            const edgeMat = new THREE.LineBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.26 });
+
+            function makeTex(def) {
+                const cv = document.createElement('canvas'); cv.width = 96; cv.height = 96;
+                const g = cv.getContext('2d');
+                g.fillStyle = '#' + def.color.toString(16).padStart(6, '0');
+                g.fillRect(0, 0, 96, 96);
+                if (def.ore) {
+                    g.fillStyle = '#' + (def.gemColor || theme.gemTint).toString(16).padStart(6, '0');
+                    [[16, 18, 22, 16], [56, 24, 22, 16], [28, 58, 26, 16], [62, 62, 18, 18]].forEach(([x, y, w, h]) => g.fillRect(x, y, w, h));
+                }
+                const t = new THREE.CanvasTexture(cv); t.magFilter = THREE.NearestFilter; return t;
+            }
+            const mats = {};
+            for (const [k, v] of Object.entries(BLOCK_TYPES)) {
+                mats[k] = new THREE.MeshStandardMaterial({ map: makeTex(v), roughness: v.ore ? 0.32 : 0.85, metalness: v.ore ? 0.38 : 0.05 });
+            }
+
+            const selBox = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1.03, 1.03, 1.03)), new THREE.LineBasicMaterial({ color: theme.gemTint }));
+            selBox.visible = false; scene3.add(selBox);
+
+            const bMap = new Map();
+            const mMeshes = [];
+            const HX = 6, HZ = 6;
+            let genMinY = 0;
+            const key3 = (x, y, z) => `${x},${y},${z}`;
+            const h3 = (x, y, z) => { const n = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return n - Math.floor(n); };
+
+            function pickType(x, y, z) {
+                if (isStandard) {
+                    if (y === 0) return 'grass';
+                    if (y >= -2) return h3(x, y, z) < 0.14 ? 'coal' : 'dirt';
+                    const d = -y, r = h3(x, y, z);
+                    if (d >= 22 && r < 0.09) return 'aether';
+                    if (d >= 15 && r < 0.12) return 'crystal';
+                    if (d >= 9 && r < 0.15) return 'gold';
+                    if (d >= 4 && r < 0.18) return 'iron';
+                    if (d >= 2 && r < 0.19) return 'copper';
+                    if (r < 0.16) return 'coal';
+                    if (d >= 20) return 'obsidian';
+                    if (d >= 10) return 'deepslate';
+                    return 'stone';
+                }
+                if (y === 0) return options.variantId === 'magma_core_3d' ? 'obsidian' : 'stone';
+                const r = h3(x, y, z);
+                if (r < theme.oreBias) {
+                    const ores = ['copper', 'iron', 'gold', 'crystal', 'aether'];
+                    return ores[Math.min(ores.length - 1, Math.floor(h3(z, y, x) * ores.length + Math.min(2, -y * 0.1)))];
+                }
+                return -y >= 16 ? 'obsidian' : (-y >= 8 ? 'deepslate' : 'stone');
+            }
+
+            function spawnB(x, y, z, force = null) {
+                const k = key3(x, y, z);
+                if (bMap.has(k)) return;
+                const tid = force || pickType(x, y, z);
+                const def = BLOCK_TYPES[tid];
+                const m = new THREE.Mesh(geo, mats[tid]);
+                m.position.set(x, y, z);
+                m.add(new THREE.LineSegments(edges, edgeMat));
+                m.userData.coord = { x, y, z };
+                scene3.add(m); mMeshes.push(m);
+                const maxHp = isStandard ? def.hp : Math.max(15, Math.round(def.hp * theme.hpMult));
+                bMap.set(k, { mesh: m, typeId: tid, hp: maxHp, maxHp });
+            }
+
+            function ensureY(target) {
+                const lim = Math.max(-(theme.maxDepth || 42), target);
+                for (let y = genMinY - 1; y >= lim; y--) {
+                    for (let x = -HX; x <= HX; x++) {
+                        for (let z = -HZ; z <= HZ; z++) {
+                            if (isStandard) {
+                                if (y === -1 && Math.abs(x) <= 1 && Math.abs(z) <= 1) {
+                                    if (x === 0 && z === 0) spawnB(x, y, z, 'dirt');
+                                    continue;
+                                }
+                            } else if (y === -1 && x === 0 && z === 0) {
+                                spawnB(x, y, z, 'stone');
+                                continue;
+                            }
+                            spawnB(x, y, z);
+                        }
+                    }
+                }
+                genMinY = Math.min(genMinY, lim);
+            }
+            ensureY(-16);
+
+            const pGroup = new THREE.Group();
+            const bodyG = new THREE.Group();
+            const torso = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.75, 0.36), new THREE.MeshStandardMaterial({ color: isStandard ? 0x0ea5e9 : theme.gemTint }));
+            torso.position.y = 0.82; bodyG.add(torso);
+            const head = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.46, 0.46), new THREE.MeshStandardMaterial({ color: isStandard ? 0xf59e0b : 0xf8fafc }));
+            head.position.y = 1.48; bodyG.add(head);
+            const pickPivot = new THREE.Group();
+            pickPivot.position.set(0.4, 1.08, 0.12);
+            const pickHead = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.14, 0.64), new THREE.MeshStandardMaterial({ color: theme.gemTint, metalness: 0.6, roughness: 0.3 }));
+            pickHead.position.set(0, 0.25, 0.48);
+            pickPivot.add(pickHead); bodyG.add(pickPivot);
+            pGroup.add(bodyG); scene3.add(pGroup);
+
+            const pl = { pos: new THREE.Vector3(0, 1.0, 2.2), vel: new THREE.Vector3(), yaw: Math.PI, onGround: false, cd: 0, swing: 0 };
+            const camO = { yaw: 0.55, pitch: 0.5, dist: 7.0, drag: false, lx: 0, ly: 0 };
+            const keys = new Set();
+            let holdMine = false;
+            const ray = new THREE.Raycaster();
+            const tLabel = document.getElementById('mine-target-label');
+            const rRing = document.getElementById('mine-reticle-ring');
+
+            function solid(x, y, z) { return bMap.has(key3(x, y, z)); }
+            function collides(px, py, pz) {
+                const x0 = Math.floor(px - 0.28 + 0.5), x1 = Math.floor(px + 0.28 + 0.5);
+                const y0 = Math.floor(py + 0.05 + 0.5), y1 = Math.floor(py + 1.7 + 0.5);
+                const z0 = Math.floor(pz - 0.28 + 0.5), z1 = Math.floor(pz + 0.28 + 0.5);
+                for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) for (let z = z0; z <= z1; z++) if (solid(x, y, z)) return true;
+                return false;
+            }
+
+            function aimed() {
+                const pick = PICKAXES[mineState.pickaxeLevel] || PICKAXES[0];
+                ray.setFromCamera(new THREE.Vector2(0, 0), cam3);
+                const hits = ray.intersectObjects(mMeshes, false);
+                if (!hits.length) return null;
+                const h = hits[0];
+                const maxReach = isStandard ? pick.reach : pick.reach + 0.8;
+                if (h.object.position.distanceTo(new THREE.Vector3(pl.pos.x, pl.pos.y + 1, pl.pos.z)) > maxReach) return null;
+                const c = h.object.userData.coord;
+                return { c, mesh: h.object, entry: bMap.get(key3(c.x, c.y, c.z)) };
+            }
+
+            function swingMine() {
+                if (!document.getElementById('mine-shop-modal').classList.contains('hidden')) return;
+                const pick = PICKAXES[mineState.pickaxeLevel] || PICKAXES[0];
+                if (pl.cd > 0) return;
+                pl.cd = pick.cooldown;
+                pl.swing = 0.16;
+                const a = aimed();
+                if (!a || !a.entry) return;
+                const def = BLOCK_TYPES[a.entry.typeId];
+                pl.yaw = Math.atan2(a.c.x - pl.pos.x, a.c.z - pl.pos.z);
+                if (isStandard && def.tier > pick.maxTier) {
+                    Sound.err();
+                    toast(`Hacke Tier ${pick.maxTier} zu schwach für ${def.name}!`, '#f43f5e');
+                    return;
+                }
+                a.entry.hp -= pick.damage;
+                if (a.entry.hp <= 0) {
+                    const k = key3(a.c.x, a.c.y, a.c.z);
+                    scene3.remove(a.entry.mesh);
+                    const idx = mMeshes.indexOf(a.entry.mesh);
+                    if (idx !== -1) mMeshes.splice(idx, 1);
+                    bMap.delete(k);
+                    if (a.c.y - 10 < genMinY) ensureY(a.c.y - 14);
+                    Sound.boom();
+                    if (def.ore) {
+                        if (isStandard) {
+                            const cnt = getMineBagCount(), cap = getMineBagCap();
+                            if (cnt < cap) {
+                                mineState.inventory[def.id] = (mineState.inventory[def.id] || 0) + 1;
+                                Sound.coin();
+                                toast(`+1 ${def.name} (${cnt + 1}/${cap})`, '#00f3ff');
+                            } else {
+                                toast('Rucksack voll! Jetzt verkaufen.', '#f59e0b');
+                            }
+                            saveMine();
+                        } else {
+                            const bonus = Math.max(5, Math.round((def.value || 15) * 0.15 * theme.rewardMult));
+                            earnCoins(bonus, def.name);
+                        }
+                    }
+                    updateMineHUD();
+                } else {
+                    Sound.hit();
+                }
+            }
+
+            const onKD = e => {
+                if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
+                keys.add(e.code);
+                if (e.code === 'KeyF') swingMine();
+                if (e.code === 'KeyU') {
+                    renderMineShop();
+                    document.getElementById('mine-shop-modal').classList.toggle('hidden');
+                }
+            };
+            const onKU = e => keys.delete(e.code);
+            const onPD = e => {
+                if (e.button === 0) { holdMine = true; swingMine(); }
+                camO.drag = true; camO.lx = e.clientX; camO.ly = e.clientY;
+            };
+            const onPM = e => {
+                if (!camO.drag) return;
+                camO.yaw -= (e.clientX - camO.lx) * 0.0065;
+                camO.pitch = Math.max(0.15, Math.min(1.25, camO.pitch + (e.clientY - camO.ly) * 0.0055));
+                camO.lx = e.clientX; camO.ly = e.clientY;
+            };
+            const onPU = e => { if (e.button === 0) holdMine = false; camO.drag = false; };
+            const onRes = () => {
+                const r = mine3DHost.getBoundingClientRect();
+                cam3.aspect = Math.max(1, r.width) / Math.max(1, r.height);
+                cam3.updateProjectionMatrix();
+                renderer3.setSize(Math.max(300, r.width), Math.max(260, r.height));
+            };
+            const onBtnSwing = e => { e.stopPropagation(); swingMine(); };
+
+            window.addEventListener('keydown', onKD);
+            window.addEventListener('keyup', onKU);
+            c3.addEventListener('pointerdown', onPD);
+            window.addEventListener('pointermove', onPM);
+            window.addEventListener('pointerup', onPU);
+            window.addEventListener('resize', onRes);
+            document.getElementById('btn-mine-swing-ui').addEventListener('pointerdown', onBtnSwing);
+
+            let rafId = 0, prev = performance.now();
+            const floorLimit = -(theme.maxDepth - 1);
+            function loop(now) {
+                rafId = requestAnimationFrame(loop);
+                const dt = Math.min(0.05, (now - prev) / 1000);
+                prev = now;
+
+                if (document.getElementById('mine-shop-modal').classList.contains('hidden')) {
+                    if (keys.has('KeyQ')) camO.yaw += 2 * dt;
+                    if (keys.has('KeyE')) camO.yaw -= 2 * dt;
+                    let mf = 0, mr = 0;
+                    if (keys.has('KeyW') || keys.has('ArrowUp')) mf += 1;
+                    if (keys.has('KeyS') || keys.has('ArrowDown')) mf -= 1;
+                    if (keys.has('KeyD') || keys.has('ArrowRight')) mr += 1;
+                    if (keys.has('KeyA') || keys.has('ArrowLeft')) mr -= 1;
+
+                    const fVec = new THREE.Vector3(-Math.sin(camO.yaw), 0, -Math.cos(camO.yaw));
+                    const rVec = new THREE.Vector3(Math.cos(camO.yaw), 0, -Math.sin(camO.yaw));
+                    const dir = new THREE.Vector3().addScaledVector(fVec, mf).addScaledVector(rVec, mr);
+                    if (dir.lengthSq() > 0) dir.normalize();
+
+                    const spd = GEAR_UPGRADES.speed.getStat(mineState.speedLevel);
+                    pl.vel.x = dir.x * spd;
+                    pl.vel.z = dir.z * spd;
+                    if (dir.lengthSq() > 0.001) pl.yaw = Math.atan2(dir.x, dir.z);
+
+                    if (keys.has('Space') && pl.onGround) { pl.vel.y = 8.6 + mineState.speedLevel * 0.35; pl.onGround = false; }
+                    pl.vel.y = Math.max(-28, pl.vel.y - 23 * dt);
+
+                    if (!collides(pl.pos.x + pl.vel.x * dt, pl.pos.y, pl.pos.z)) pl.pos.x += pl.vel.x * dt;
+                    if (!collides(pl.pos.x, pl.pos.y, pl.pos.z + pl.vel.z * dt)) pl.pos.z += pl.vel.z * dt;
+                    if (!collides(pl.pos.x, pl.pos.y + pl.vel.y * dt, pl.pos.z)) { pl.pos.y += pl.vel.y * dt; pl.onGround = false; }
+                    else { if (pl.vel.y < 0) pl.onGround = true; pl.vel.y = 0; }
+                    if (pl.pos.y < floorLimit) { pl.pos.y = floorLimit; pl.vel.y = 0; pl.onGround = true; }
+
+                    const depth = Math.max(0, -pl.pos.y);
+                    if (isStandard && depth > mineState.maxDepthReached) { mineState.maxDepthReached = depth; saveMine(); }
+                    if (depth - 12 < genMinY) ensureY(Math.floor(depth) - 16);
+
+                    pGroup.position.copy(pl.pos);
+                    bodyG.rotation.y = pl.yaw;
+                    if (pl.cd > 0) pl.cd -= dt;
+                    if (pl.swing > 0) { pl.swing -= dt; pickPivot.rotation.x = -Math.sin((1 - pl.swing / 0.16) * Math.PI) * 1.3; }
+                    else pickPivot.rotation.x = 0;
+
+                    pLight.distance = GEAR_UPGRADES.light.getStat(mineState.lightLevel);
+                    pLight.position.set(pl.pos.x, pl.pos.y + 1.6, pl.pos.z);
+
+                    const tCam = new THREE.Vector3(pl.pos.x, pl.pos.y + 1.35, pl.pos.z);
+                    const hd = Math.cos(camO.pitch) * camO.dist, vd = Math.sin(camO.pitch) * camO.dist;
+                    cam3.position.lerp(new THREE.Vector3(tCam.x + Math.sin(camO.yaw) * hd, tCam.y + vd, tCam.z + Math.cos(camO.yaw) * hd), Math.min(1, 10 * dt));
+                    cam3.lookAt(tCam);
+
+                    const a = aimed();
+                    if (!a || !a.entry) {
+                        selBox.visible = false; tLabel.style.opacity = '0'; rRing.classList.remove('border-ng-cyan');
+                    } else {
+                        selBox.visible = true; selBox.position.copy(a.mesh.position);
+                        const def = BLOCK_TYPES[a.entry.typeId];
+                        tLabel.style.opacity = '1';
+                        tLabel.textContent = `${def.name} · ${Math.max(1, Math.ceil(a.entry.hp))} HP`;
+                        rRing.classList.add('border-ng-cyan');
+                    }
+                    if (holdMine) swingMine();
+
+                    document.getElementById('mine-hud-depth').textContent = `${depth.toFixed(1)} m`;
+                    setStageScore(isStandard ? Math.floor(depth * 10 + mineState.credits) : Math.floor(depth * 14));
+                }
+                renderer3.render(scene3, cam3);
+            }
+            rafId = requestAnimationFrame(loop);
+
+            return {
+                destroy() {
+                    cancelAnimationFrame(rafId);
+                    window.removeEventListener('keydown', onKD);
+                    window.removeEventListener('keyup', onKU);
+                    c3.removeEventListener('pointerdown', onPD);
+                    window.removeEventListener('pointermove', onPM);
+                    window.removeEventListener('pointerup', onPU);
+                    window.removeEventListener('resize', onRes);
+                    document.getElementById('btn-mine-swing-ui').removeEventListener('pointerdown', onBtnSwing);
+                    renderer3.dispose();
+                }
+            };
+        }
+
+        function createDepthMineRunner() {
+            return create3DMiningEngine({
+                mode: 'standard',
+                theme: {
+                    bg: 0x070b14,
+                    fog: 0x070b14,
+                    oreBias: 0.28,
+                    gemTint: 0x00f3ff,
+                    hpMult: 1.0,
+                    rewardMult: 1.0,
+                    maxDepth: 42
+                }
+            });
+        }
+
+        function create3DMiningVariant(variantId) {
+            const theme = variantId === 'crystal_cavern_3d'
+                ? { bg: 0x050d1a, fog: 0x050d1a, oreBias: 0.34, gemTint: 0x38bdf8, hpMult: 1.25, rewardMult: 1.4, maxDepth: 44 }
+                : variantId === 'magma_core_3d'
+                    ? { bg: 0x16070a, fog: 0x16070a, oreBias: 0.40, gemTint: 0xfb7185, hpMult: 1.5, rewardMult: 1.8, maxDepth: 44 }
+                    : { bg: 0x0b0e14, fog: 0x0b0e14, oreBias: 0.28, gemTint: 0xfbbf24, hpMult: 1.1, rewardMult: 1.2, maxDepth: 44 };
+            return create3DMiningEngine({ mode: 'variant', variantId, theme });
+        }
+
+        // ==================== MINI-GAMES (2D CANVAS) ====================
+        function createMiniGameRunner(gameId) {
+            const dim = resize2DCanvas();
+            let w = dim.w, h = dim.h;
+            let raf = 0, prev = performance.now(), score = 0, ended = false;
+            const onRes = () => { const d = resize2DCanvas(); w = d.w; h = d.h; };
+            window.addEventListener('resize', onRes);
+
+            function finish(title, msg) {
+                if (ended) return;
+                ended = true;
+                Sound.boom();
+                showStageEnd(title, msg, score);
+            }
+
+            // 1. RETRO SNAKE
+            if (gameId === 'gravity_runner') {
+                const cell = 20;
+                const cols = Math.max(10, Math.floor((w - 40) / cell));
+                const rows = Math.max(10, Math.floor((h - 60) / cell));
+                const ox = Math.floor((w - cols * cell) / 2);
+                const oy = Math.floor((h - rows * cell) / 2) + 10;
+                let snake = [{ x: Math.floor(cols / 2), y: Math.floor(rows / 2) }, { x: Math.floor(cols / 2) - 1, y: Math.floor(rows / 2) }, { x: Math.floor(cols / 2) - 2, y: Math.floor(rows / 2) }];
+                let dir = { x: 1, y: 0 }, nextDir = { x: 1, y: 0 };
+                let food = { x: Math.min(cols - 2, Math.floor(cols / 2) + 4), y: Math.floor(rows / 2) };
+                let stepT = 0;
+
+                function placeFood() {
+                    food = { x: Math.floor(Math.random() * cols), y: Math.floor(Math.random() * rows) };
+                }
+
+                const onK = e => {
+                    if ((e.code === 'ArrowUp' || e.code === 'KeyW') && dir.y !== 1) nextDir = { x: 0, y: -1 };
+                    if ((e.code === 'ArrowDown' || e.code === 'KeyS') && dir.y !== -1) nextDir = { x: 0, y: 1 };
+                    if ((e.code === 'ArrowLeft' || e.code === 'KeyA') && dir.x !== 1) nextDir = { x: -1, y: 0 };
+                    if ((e.code === 'ArrowRight' || e.code === 'KeyD') && dir.x !== -1) nextDir = { x: 1, y: 0 };
+                };
+                window.addEventListener('keydown', onK);
+
+                raf = requestAnimationFrame(function tick(now) {
+                    raf = requestAnimationFrame(tick);
+                    const dt = Math.min(0.05, (now - prev) / 1000); prev = now;
+                    if (ended) return;
+
+                    stepT += dt;
+                    const stepInterval = Math.max(0.075, 0.145 - score * 0.0005);
+                    if (stepT >= stepInterval) {
+                        stepT = 0;
+                        dir = nextDir;
+                        const head = { x: snake[0].x + dir.x, y: snake[0].y + dir.y };
+                        if (head.x < 0 || head.x >= cols || head.y < 0 || head.y >= rows || snake.some(s => s.x === head.x && s.y === head.y)) {
+                            finish('RUN BEENDET', `Punkte: ${score}`);
+                            return;
+                        }
+                        snake.unshift(head);
+                        if (head.x === food.x && head.y === food.y) {
+                            score += 25;
+                            setStageScore(score);
+                            Sound.score();
+                            placeFood();
+                        } else {
+                            snake.pop();
+                        }
+                    }
+
+                    ctx2D.fillStyle = '#080c12'; ctx2D.fillRect(0, 0, w, h);
+                    ctx2D.strokeStyle = '#1e293b'; ctx2D.lineWidth = 2;
+                    ctx2D.strokeRect(ox, oy, cols * cell, rows * cell);
+
+                    ctx2D.fillStyle = '#e2e8f0';
+                    ctx2D.fillRect(ox + food.x * cell + 3, oy + food.y * cell + 3, cell - 6, cell - 6);
+
+                    snake.forEach((s, idx) => {
+                        ctx2D.fillStyle = idx === 0 ? '#a3e635' : '#65a30d';
+                        ctx2D.fillRect(ox + s.x * cell + 2, oy + s.y * cell + 2, cell - 4, cell - 4);
+                    });
+                });
+                return { destroy() { cancelAnimationFrame(raf); window.removeEventListener('resize', onRes); window.removeEventListener('keydown', onK); } };
+            }
+
+            // 2. RETRO PONG
+            if (gameId === 'game_2048') {
+                const padH = 74, padW = 12;
+                let py = h / 2 - padH / 2, ay = h / 2 - padH / 2;
+                let bx = w / 2, by = h / 2, bvx = 310, bvy = 210;
+                const keys = new Set();
+                const onKD = e => keys.add(e.code), onKU = e => keys.delete(e.code);
+                const onPM = e => {
+                    const r = canvas2D.getBoundingClientRect();
+                    py = Math.max(16, Math.min(h - padH - 16, e.clientY - r.top - padH / 2));
+                };
+                window.addEventListener('keydown', onKD); window.addEventListener('keyup', onKU);
+                canvas2D.addEventListener('pointermove', onPM);
+
+                raf = requestAnimationFrame(function tick(now) {
+                    raf = requestAnimationFrame(tick);
+                    const dt = Math.min(0.05, (now - prev) / 1000); prev = now;
+                    if (ended) return;
+
+                    if (keys.has('ArrowUp') || keys.has('KeyW')) py -= 380 * dt;
+                    if (keys.has('ArrowDown') || keys.has('KeyS')) py += 380 * dt;
+                    py = Math.max(16, Math.min(h - padH - 16, py));
+
+                    const aiTarget = by - padH / 2;
+                    ay += Math.sign(aiTarget - ay) * Math.min(Math.abs(aiTarget - ay), 255 * dt);
+                    ay = Math.max(16, Math.min(h - padH - 16, ay));
+
+                    bx += bvx * dt; by += bvy * dt;
+                    if (by < 18) { by = 18; bvy = Math.abs(bvy); Sound.click(); }
+                    if (by > h - 18) { by = h - 18; bvy = -Math.abs(bvy); Sound.click(); }
+
+                    if (bx <= 36 + padW && bx >= 24 && by >= py && by <= py + padH && bvx < 0) {
+                        bvx = Math.min(540, Math.abs(bvx) * 1.05);
+                        bvy = ((by - (py + padH / 2)) / (padH / 2)) * 320;
+                        score += 20;
+                        setStageScore(score);
+                        Sound.score();
+                    }
+                    if (bx >= w - 36 - padW && bx <= w - 24 && by >= ay && by <= ay + padH && bvx > 0) {
+                        bvx = -Math.min(540, Math.abs(bvx) * 1.05);
+                        Sound.click();
+                    }
+
+                    if (bx < -20) {
+                        finish('PUNKT VERLOREN', `Erreichte Punkte: ${score}`);
+                        return;
+                    }
+                    if (bx > w + 20) {
+                        bx = w / 2; by = h / 2;
+                        bvx = -310; bvy = (Math.random() < 0.5 ? -1 : 1) * 210;
+                        score += 35;
+                        setStageScore(score);
+                        Sound.coin();
+                    }
+
+                    ctx2D.fillStyle = '#080c12'; ctx2D.fillRect(0, 0, w, h);
+                    ctx2D.setLineDash([8, 8]);
+                    ctx2D.strokeStyle = '#334155';
+                    ctx2D.beginPath(); ctx2D.moveTo(w / 2, 16); ctx2D.lineTo(w / 2, h - 16); ctx2D.stroke();
+                    ctx2D.setLineDash([]);
+
+                    ctx2D.fillStyle = '#e2e8f0';
+                    ctx2D.fillRect(28, py, padW, padH);
+                    ctx2D.fillRect(w - 28 - padW, ay, padW, padH);
+                    ctx2D.fillRect(bx - 7, by - 7, 14, 14);
+                });
+                return { destroy() { cancelAnimationFrame(raf); window.removeEventListener('resize', onRes); window.removeEventListener('keydown', onKD); window.removeEventListener('keyup', onKU); canvas2D.removeEventListener('pointermove', onPM); } };
+            }
+
+            // 3. CYBER SLASHER
+            if (gameId === 'cyber_slasher') {
+                let items = [], trail = [], spT = 0, lives = 3, combo = 0;
+                const onPM = e => {
+                    const r = canvas2D.getBoundingClientRect();
+                    const mx = e.clientX - r.left, my = e.clientY - r.top;
+                    trail.push({ x: mx, y: my, a: 1 });
+                    for (let i = items.length - 1; i >= 0; i--) {
+                        const it = items[i];
+                        if (Math.hypot(mx - it.x, my - it.y) <= it.r + 12) {
+                            if (it.bomb) {
+                                lives--; combo = 0; Sound.boom(); items.splice(i, 1);
+                                if (lives <= 0) finish('BOMBE GETROFFEN!', 'Alle Leben verbraucht.');
+                            } else {
+                                combo++; score += 10 * Math.min(5, combo); setStageScore(score); Sound.score(); items.splice(i, 1);
+                            }
+                        }
+                    }
+                };
+                canvas2D.addEventListener('pointermove', onPM);
+                raf = requestAnimationFrame(function tick(now) {
+                    raf = requestAnimationFrame(tick);
+                    const dt = Math.min(0.05, (now - prev) / 1000); prev = now;
+                    if (ended) return;
+                    spT -= dt;
+                    if (spT <= 0) {
+                        spT = 0.55;
+                        const bomb = Math.random() < 0.22;
+                        items.push({ x: 60 + Math.random() * (w - 120), y: h + 20, vx: (Math.random() - 0.5) * 140, vy: -(520 + Math.random() * 190), r: 22, bomb });
+                    }
+                    ctx2D.fillStyle = '#070b14'; ctx2D.fillRect(0, 0, w, h);
+                    ctx2D.fillStyle = '#e2e8f0'; ctx2D.font = 'bold 13px Inter'; ctx2D.fillText(`Leben: ${'♥'.repeat(Math.max(0, lives))}   Combo: x${Math.max(1, combo)}`, 16, 28);
+
+                    for (let i = items.length - 1; i >= 0; i--) {
+                        const it = items[i]; it.vy += 680 * dt; it.x += it.vx * dt; it.y += it.vy * dt;
+                        ctx2D.fillStyle = it.bomb ? '#f43f5e' : '#00f3ff';
+                        ctx2D.beginPath(); ctx2D.arc(it.x, it.y, it.r, 0, Math.PI * 2); ctx2D.fill();
+                        if (it.y > h + 50) items.splice(i, 1);
+                    }
+                    for (let i = trail.length - 1; i >= 0; i--) {
+                        trail[i].a -= dt * 3.5;
+                        if (trail[i].a <= 0) { trail.splice(i, 1); continue; }
+                        ctx2D.strokeStyle = `rgba(0,243,255,${trail[i].a})`; ctx2D.lineWidth = 4;
+                        if (i > 0) { ctx2D.beginPath(); ctx2D.moveTo(trail[i - 1].x, trail[i - 1].y); ctx2D.lineTo(trail[i].x, trail[i].y); ctx2D.stroke(); }
+                    }
+                });
+                return { destroy() { cancelAnimationFrame(raf); window.removeEventListener('resize', onRes); canvas2D.removeEventListener('pointermove', onPM); } };
+            }
+
+            // 4. CORE DEFENSE
+            if (gameId === 'core_defense') {
+                let aimX = w / 2, aimY = h / 2 - 60, enemies = [], bolts = [], spT = 0, hp = 100;
+                const onPM = e => { const r = canvas2D.getBoundingClientRect(); aimX = e.clientX - r.left; aimY = e.clientY - r.top; };
+                const onPD = e => {
+                    onPM(e);
+                    const cx = w / 2, cy = h / 2, ang = Math.atan2(aimY - cy, aimX - cx);
+                    bolts.push({ x: cx + Math.cos(ang) * 24, y: cy + Math.sin(ang) * 24, vx: Math.cos(ang) * 560, vy: Math.sin(ang) * 560 });
+                    Sound.click();
+                };
+                canvas2D.addEventListener('pointermove', onPM); canvas2D.addEventListener('pointerdown', onPD);
+                raf = requestAnimationFrame(function tick(now) {
+                    raf = requestAnimationFrame(tick);
+                    const dt = Math.min(0.05, (now - prev) / 1000); prev = now;
+                    if (ended) return;
+                    const cx = w / 2, cy = h / 2;
+                    spT -= dt;
+                    if (spT <= 0) {
+                        spT = Math.max(0.35, 0.9 - score / 600);
+                        const a = Math.random() * Math.PI * 2, dist = Math.max(w, h) * 0.55;
+                        enemies.push({ x: cx + Math.cos(a) * dist, y: cy + Math.sin(a) * dist, spd: 85 + Math.random() * 65 });
+                    }
+                    ctx2D.fillStyle = '#070b14'; ctx2D.fillRect(0, 0, w, h);
+                    ctx2D.fillStyle = '#00f3ff'; ctx2D.beginPath(); ctx2D.arc(cx, cy, 22, 0, Math.PI * 2); ctx2D.fill();
+                    ctx2D.fillStyle = '#e2e8f0'; ctx2D.font = 'bold 13px Inter'; ctx2D.fillText(`Kern-HP: ${hp}%`, 16, 28);
+
+                    for (let i = bolts.length - 1; i >= 0; i--) {
+                        const b = bolts[i]; b.x += b.vx * dt; b.y += b.vy * dt;
+                        ctx2D.fillStyle = '#facc15'; ctx2D.beginPath(); ctx2D.arc(b.x, b.y, 5, 0, Math.PI * 2); ctx2D.fill();
+                        if (b.x < -20 || b.x > w + 20 || b.y < -20 || b.y > h + 20) bolts.splice(i, 1);
+                    }
+                    for (let i = enemies.length - 1; i >= 0; i--) {
+                        const e = enemies[i], ang = Math.atan2(cy - e.y, cx - e.x);
+                        e.x += Math.cos(ang) * e.spd * dt; e.y += Math.sin(ang) * e.spd * dt;
+                        ctx2D.fillStyle = '#f43f5e'; ctx2D.beginPath(); ctx2D.arc(e.x, e.y, 13, 0, Math.PI * 2); ctx2D.fill();
+                        let hit = false;
+                        for (let j = bolts.length - 1; j >= 0; j--) {
+                            if (Math.hypot(e.x - bolts[j].x, e.y - bolts[j].y) < 18) { bolts.splice(j, 1); hit = true; break; }
+                        }
+                        if (hit) { score += 15; setStageScore(score); Sound.score(); enemies.splice(i, 1); continue; }
+                        if (Math.hypot(e.x - cx, e.y - cy) < 32) {
+                            hp -= 20; Sound.boom(); enemies.splice(i, 1);
+                            if (hp <= 0) finish('KERN ZERSTÖRT!', 'Der Reaktor wurde überrannt.');
+                        }
+                    }
+                });
+                return { destroy() { cancelAnimationFrame(raf); window.removeEventListener('resize', onRes); canvas2D.removeEventListener('pointermove', onPM); canvas2D.removeEventListener('pointerdown', onPD); } };
+            }
+
+            // 5. HELIX DROP
+            if (gameId === 'helix_drop') {
+                let rot = 0, by = 80, bvy = 0, dropChain = 0;
+                const rings = Array.from({ length: 8 }, (_, i) => ({ y: 150 + i * 75, gapStart: Math.random() * Math.PI * 2, gapSize: 1.05 }));
+                const keys = new Set();
+                let drag = false, lx = 0;
+                const onKD = e => keys.add(e.code), onKU = e => keys.delete(e.code);
+                const onPD = e => { drag = true; lx = e.clientX; }, onPM = e => { if (drag) { rot += (e.clientX - lx) * 0.012; lx = e.clientX; } }, onPU = () => drag = false;
+                window.addEventListener('keydown', onKD); window.addEventListener('keyup', onKU);
+                canvas2D.addEventListener('pointerdown', onPD); window.addEventListener('pointermove', onPM); window.addEventListener('pointerup', onPU);
+
+                raf = requestAnimationFrame(function tick(now) {
+                    raf = requestAnimationFrame(tick);
+                    const dt = Math.min(0.05, (now - prev) / 1000); prev = now;
+                    if (ended) return;
+                    if (keys.has('ArrowLeft') || keys.has('KeyA')) rot -= 2.6 * dt;
+                    if (keys.has('ArrowRight') || keys.has('KeyD')) rot += 2.6 * dt;
+
+                    const cx = w / 2, rad = Math.min(115, w * 0.25);
+                    bvy += 920 * dt; by += bvy * dt;
+                    if (by > h - 30) { by = 60; bvy = 0; dropChain = 0; }
+
+                    ctx2D.fillStyle = '#070b14'; ctx2D.fillRect(0, 0, w, h);
+                    ctx2D.fillStyle = '#1e293b'; ctx2D.fillRect(cx - 14, 0, 28, h);
+
+                    for (const r of rings) {
+                        const a0 = (r.gapStart + rot) % (Math.PI * 2), a1 = a0 + r.gapSize;
+                        ctx2D.strokeStyle = '#a855f7'; ctx2D.lineWidth = 12;
+                        ctx2D.beginPath(); ctx2D.arc(cx, r.y, rad, a1, a0 + Math.PI * 2); ctx2D.stroke();
+                        if (Math.abs(by - r.y) < 12 && bvy > 0) {
+                            const ballAngle = Math.PI / 2;
+                            const normGap0 = ((a0 % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+                            const normGap1 = normGap0 + r.gapSize;
+                            const inGap = (ballAngle >= normGap0 && ballAngle <= normGap1) || (ballAngle + Math.PI * 2 >= normGap0 && ballAngle + Math.PI * 2 <= normGap1);
+                            if (inGap) {
+                                dropChain++; score += 20 * dropChain; setStageScore(score); Sound.score();
+                            } else {
+                                bvy = -360; by = r.y - 14; dropChain = 0; Sound.hit();
+                            }
+                        }
+                    }
+                    ctx2D.fillStyle = '#00f3ff'; ctx2D.beginPath(); ctx2D.arc(cx, by, 12, 0, Math.PI * 2); ctx2D.fill();
+                });
+                return { destroy() { cancelAnimationFrame(raf); window.removeEventListener('resize', onRes); window.removeEventListener('keydown', onKD); window.removeEventListener('keyup', onKU); canvas2D.removeEventListener('pointerdown', onPD); window.removeEventListener('pointermove', onPM); window.removeEventListener('pointerup', onPU); } };
+            }
+
+            // 6. NEON DRIFT
+            if (gameId === 'neon_drift') {
+                let cx = w / 2, cy = h / 2, ang = 0, spd = 220, timeLeft = 20;
+                let cp = { x: 120 + Math.random() * (w - 240), y: 100 + Math.random() * (h - 200) };
+                const keys = new Set();
+                const onKD = e => keys.add(e.code), onKU = e => keys.delete(e.code);
+                window.addEventListener('keydown', onKD); window.addEventListener('keyup', onKU);
+
+                raf = requestAnimationFrame(function tick(now) {
+                    raf = requestAnimationFrame(tick);
+                    const dt = Math.min(0.05, (now - prev) / 1000); prev = now;
+                    if (ended) return;
+                    timeLeft -= dt;
+                    if (timeLeft <= 0) { finish('ZEIT ABGELAUFEN!', 'Sammle Checkpoints für Extrazeit.'); return; }
+                    if (keys.has('ArrowLeft') || keys.has('KeyA')) ang -= 3.2 * dt;
+                    if (keys.has('ArrowRight') || keys.has('KeyD')) ang += 3.2 * dt;
+                    if (keys.has('ArrowUp') || keys.has('KeyW')) spd = Math.min(360, spd + 180 * dt);
+                    else spd = Math.max(180, spd - 90 * dt);
+
+                    cx += Math.cos(ang) * spd * dt; cy += Math.sin(ang) * spd * dt;
+                    if (cx < 20 || cx > w - 20 || cy < 20 || cy > h - 20) { finish('BANDE BERÜHRT!', 'Bleib innerhalb der Drift-Arena.'); return; }
+
+                    if (Math.hypot(cx - cp.x, cy - cp.y) < 34) {
+                        score += 50; timeLeft = Math.min(25, timeLeft + 3.5); setStageScore(score); Sound.coin();
+                        cp = { x: 90 + Math.random() * (w - 180), y: 90 + Math.random() * (h - 180) };
+                    }
+                    ctx2D.fillStyle = '#070b14'; ctx2D.fillRect(0, 0, w, h);
+                    ctx2D.strokeStyle = '#233252'; ctx2D.lineWidth = 3; ctx2D.strokeRect(16, 16, w - 32, h - 32);
+                    ctx2D.fillStyle = '#e2e8f0'; ctx2D.font = 'bold 13px Inter'; ctx2D.fillText(`Zeit: ${timeLeft.toFixed(1)}s`, 26, 38);
+
+                    ctx2D.strokeStyle = '#10b981'; ctx2D.lineWidth = 3; ctx2D.beginPath(); ctx2D.arc(cp.x, cp.y, 22, 0, Math.PI * 2); ctx2D.stroke();
+                    ctx2D.save(); ctx2D.translate(cx, cy); ctx2D.rotate(ang);
+                    ctx2D.fillStyle = '#00f3ff'; ctx2D.fillRect(-14, -8, 28, 16);
+                    ctx2D.restore();
+                });
+                return { destroy() { cancelAnimationFrame(raf); window.removeEventListener('resize', onRes); window.removeEventListener('keydown', onKD); window.removeEventListener('keyup', onKU); } };
+            }
+
+            // 7. COSMIC MINI GOLF
+            if (gameId === 'cosmic_golf') {
+                let holeIdx = 0, bx = w * 0.25, by = h * 0.5, bvx = 0, bvy = 0, dragging = false, sx = 0, sy = 0, strokes = 0;
+                const hole = () => ({ x: w * 0.78, y: h * (0.28 + ((holeIdx * 0.22) % 0.45)), r: 20 });
+                const onPD = e => {
+                    if (Math.hypot(bvx, bvy) > 8) return;
+                    const r = canvas2D.getBoundingClientRect();
+                    sx = e.clientX - r.left; sy = e.clientY - r.top; dragging = true;
+                };
+                const onPU = e => {
+                    if (!dragging) return; dragging = false;
+                    const r = canvas2D.getBoundingClientRect();
+                    const ex = e.clientX - r.left, ey = e.clientY - r.top;
+                    bvx = (sx - ex) * 3.5; bvy = (sy - ey) * 3.5; strokes++; Sound.click();
+                };
+                canvas2D.addEventListener('pointerdown', onPD); window.addEventListener('pointerup', onPU);
+
+                raf = requestAnimationFrame(function tick(now) {
+                    raf = requestAnimationFrame(tick);
+                    const dt = Math.min(0.05, (now - prev) / 1000); prev = now;
+                    if (ended) return;
+                    const ho = hole();
+                    bx += bvx * dt; by += bvy * dt;
+                    bvx *= Math.pow(0.28, dt); bvy *= Math.pow(0.28, dt);
+                    if (bx < 24 || bx > w - 24) { bvx *= -0.8; bx = Math.max(24, Math.min(w - 24, bx)); }
+                    if (by < 24 || by > h - 24) { bvy *= -0.8; by = Math.max(24, Math.min(h - 24, by)); }
+
+                    if (Math.hypot(bx - ho.x, by - ho.y) < ho.r) {
+                        score += Math.max(20, 120 - strokes * 15); setStageScore(score); Sound.coin();
+                        holeIdx++; strokes = 0; bx = w * 0.2; by = h * 0.5; bvx = 0; bvy = 0;
+                        if (holeIdx >= 5) { finish('PARCOURS GESCHAFFT!', 'Alle 5 Weltraum-Bahnen gemeistert.'); return; }
+                    }
+
+                    ctx2D.fillStyle = '#070b14'; ctx2D.fillRect(0, 0, w, h);
+                    ctx2D.fillStyle = '#e2e8f0'; ctx2D.font = 'bold 13px Inter'; ctx2D.fillText(`Bahn ${holeIdx + 1}/5 · Schläge: ${strokes}`, 20, 28);
+                    ctx2D.fillStyle = '#10b981'; ctx2D.beginPath(); ctx2D.arc(ho.x, ho.y, ho.r, 0, Math.PI * 2); ctx2D.fill();
+                    ctx2D.fillStyle = '#ffffff'; ctx2D.beginPath(); ctx2D.arc(bx, by, 10, 0, Math.PI * 2); ctx2D.fill();
+                });
+                return { destroy() { cancelAnimationFrame(raf); window.removeEventListener('resize', onRes); canvas2D.removeEventListener('pointerdown', onPD); window.removeEventListener('pointerup', onPU); } };
+            }
+
+            // 8. ORBITAL SLINGSHOT
+            if (gameId === 'orbital_slingshot') {
+                let sx = w * 0.2, sy = h * 0.5, vx = 0, vy = 0, flying = false, drag = false, mx = sx, my = sy;
+                const planet = { x: w * 0.52, y: h * 0.5, r: 44 };
+                const goal = { x: w * 0.82, y: h * 0.45, r: 26 };
+                const resetProbe = () => { sx = w * 0.2; sy = h * 0.5; vx = 0; vy = 0; flying = false; };
+                const onPD = e => { if (flying) return; const r = canvas2D.getBoundingClientRect(); mx = e.clientX - r.left; my = e.clientY - r.top; drag = true; };
+                const onPM = e => { if (!drag) return; const r = canvas2D.getBoundingClientRect(); mx = e.clientX - r.left; my = e.clientY - r.top; };
+                const onPU = () => { if (!drag) return; drag = false; vx = (sx - mx) * 3.2; vy = (sy - my) * 3.2; flying = true; Sound.click(); };
+                canvas2D.addEventListener('pointerdown', onPD); window.addEventListener('pointermove', onPM); window.addEventListener('pointerup', onPU);
+
+                raf = requestAnimationFrame(function tick(now) {
+                    raf = requestAnimationFrame(tick);
+                    const dt = Math.min(0.05, (now - prev) / 1000); prev = now;
+                    if (ended) return;
+                    if (flying) {
+                        const dx = planet.x - sx, dy = planet.y - sy, dist = Math.max(25, Math.hypot(dx, dy));
+                        const pull = 190000 / (dist * dist);
+                        vx += (dx / dist) * pull * dt; vy += (dy / dist) * pull * dt;
+                        sx += vx * dt; sy += vy * dt;
+                        if (dist < planet.r + 8) { Sound.boom(); resetProbe(); }
+                        if (Math.hypot(sx - goal.x, sy - goal.y) < goal.r + 10) {
+                            score += 100; setStageScore(score); Sound.coin(); resetProbe();
+                        }
+                        if (sx < -60 || sx > w + 60 || sy < -60 || sy > h + 60) resetProbe();
+                    }
+                    ctx2D.fillStyle = '#070b14'; ctx2D.fillRect(0, 0, w, h);
+                    ctx2D.fillStyle = '#a855f7'; ctx2D.beginPath(); ctx2D.arc(planet.x, planet.y, planet.r, 0, Math.PI * 2); ctx2D.fill();
+                    ctx2D.strokeStyle = '#10b981'; ctx2D.lineWidth = 3; ctx2D.beginPath(); ctx2D.arc(goal.x, goal.y, goal.r, 0, Math.PI * 2); ctx2D.stroke();
+                    if (drag) { ctx2D.strokeStyle = '#00f3ff'; ctx2D.beginPath(); ctx2D.moveTo(sx, sy); ctx2D.lineTo(mx, my); ctx2D.stroke(); }
+                    ctx2D.fillStyle = '#00f3ff'; ctx2D.beginPath(); ctx2D.arc(sx, sy, 9, 0, Math.PI * 2); ctx2D.fill();
+                });
+                return { destroy() { cancelAnimationFrame(raf); window.removeEventListener('resize', onRes); canvas2D.removeEventListener('pointerdown', onPD); window.removeEventListener('pointermove', onPM); window.removeEventListener('pointerup', onPU); } };
+            }
+
+            // 9. SKY TOWER STACK
+            if (gameId === 'sky_stack') {
+                let bw = 180, bh = 24, bx = w / 2 - 90, by = h - 70, dir = 1, spd = 230, blocks = [{ x: w / 2 - 90, y: h - 46, w: 180 }];
+                const place = () => {
+                    if (ended) return;
+                    const top = blocks[blocks.length - 1];
+                    const left = Math.max(bx, top.x), right = Math.min(bx + bw, top.x + top.w), overlap = right - left;
+                    if (overlap <= 4) { finish('TURM VERFEHLT!', `Du hast ${score} Blöcke gestapelt.`); return; }
+                    bw = overlap; score++; setStageScore(score); Sound.score();
+                    blocks.push({ x: left, y: by, w: bw });
+                    by -= bh; spd += 8; bx = 20; dir = 1;
+                    if (by < 80) { for (const b of blocks) b.y += bh * 4; by += bh * 4; }
+                };
+                const onK = e => { if (e.code === 'Space') { e.preventDefault(); place(); } };
+                window.addEventListener('keydown', onK); canvas2D.addEventListener('pointerdown', place);
+
+                raf = requestAnimationFrame(function tick(now) {
+                    raf = requestAnimationFrame(tick);
+                    const dt = Math.min(0.05, (now - prev) / 1000); prev = now;
+                    if (ended) return;
+                    bx += dir * spd * dt;
+                    if (bx + bw > w - 20) { bx = w - 20 - bw; dir = -1; }
+                    if (bx < 20) { bx = 20; dir = 1; }
+                    ctx2D.fillStyle = '#070b14'; ctx2D.fillRect(0, 0, w, h);
+                    blocks.forEach((b, i) => { ctx2D.fillStyle = i % 2 === 0 ? '#00f3ff' : '#a855f7'; ctx2D.fillRect(b.x, b.y, b.w, bh - 2); });
+                    ctx2D.fillStyle = '#f59e0b'; ctx2D.fillRect(bx, by, bw, bh - 2);
+                });
+                return { destroy() { cancelAnimationFrame(raf); window.removeEventListener('resize', onRes); window.removeEventListener('keydown', onK); canvas2D.removeEventListener('pointerdown', place); } };
+            }
+
+            // 10. RHYTHM PULSE
+            if (gameId === 'rhythm_pulse') {
+                const lanes = ['KeyD', 'KeyF', 'KeyJ', 'KeyK'], labels = ['D', 'F', 'J', 'K'];
+                let notes = [], spT = 0, misses = 0;
+                const hitLane = idx => {
+                    const lw = w / 4, hitY = h - 75;
+                    let best = -1, bestDist = 52;
+                    notes.forEach((n, i) => { if (n.lane === idx) { const d = Math.abs(n.y - hitY); if (d < bestDist) { bestDist = d; best = i; } } });
+                    if (best !== -1) { notes.splice(best, 1); score += 25; setStageScore(score); Sound.score(); }
+                    else { Sound.err(); }
+                };
+                const onK = e => { const i = lanes.indexOf(e.code); if (i !== -1) hitLane(i); };
+                const onPD = e => { const r = canvas2D.getBoundingClientRect(); hitLane(Math.min(3, Math.max(0, Math.floor(((e.clientX - r.left) / w) * 4)))); };
+                window.addEventListener('keydown', onK); canvas2D.addEventListener('pointerdown', onPD);
+
+                raf = requestAnimationFrame(function tick(now) {
+                    raf = requestAnimationFrame(tick);
+                    const dt = Math.min(0.05, (now - prev) / 1000); prev = now;
+                    if (ended) return;
+                    spT -= dt;
+                    if (spT <= 0) { spT = 0.48; notes.push({ lane: Math.floor(Math.random() * 4), y: -20 }); }
+                    ctx2D.fillStyle = '#070b14'; ctx2D.fillRect(0, 0, w, h);
+                    const lw = w / 4, hitY = h - 75;
+                    for (let i = 0; i < 4; i++) {
+                        ctx2D.strokeStyle = '#1e293b'; ctx2D.strokeRect(i * lw, 0, lw, h);
+                        ctx2D.fillStyle = '#94a3b8'; ctx2D.font = 'bold 14px Orbitron'; ctx2D.fillText(labels[i], i * lw + lw / 2 - 5, h - 24);
+                    }
+                    ctx2D.strokeStyle = '#00f3ff'; ctx2D.lineWidth = 3; ctx2D.beginPath(); ctx2D.moveTo(0, hitY); ctx2D.lineTo(w, hitY); ctx2D.stroke();
+
+                    for (let i = notes.length - 1; i >= 0; i--) {
+                        notes[i].y += 340 * dt;
+                        ctx2D.fillStyle = '#f59e0b'; ctx2D.beginPath(); ctx2D.arc(notes[i].lane * lw + lw / 2, notes[i].y, 16, 0, Math.PI * 2); ctx2D.fill();
+                        if (notes[i].y > h + 20) {
+                            notes.splice(i, 1); misses++;
+                            if (misses >= 6) finish('TAKT VERLOREN!', 'Zu viele Noten verpasst.');
+                        }
+                    }
+                });
+                return { destroy() { cancelAnimationFrame(raf); window.removeEventListener('resize', onRes); window.removeEventListener('keydown', onK); canvas2D.removeEventListener('pointerdown', onPD); } };
+            }
+
+            // 11. LASER MIRROR
+            if (gameId === 'laser_mirror') {
+                const cols = 7, rows = 5;
+                const mirrors = [{ c: 2, r: 1, ang: 0 }, { c: 4, r: 1, ang: 1 }, { c: 4, r: 3, ang: 0 }];
+                const target = { c: 6, r: 3 };
+                const onPD = e => {
+                    const rect = canvas2D.getBoundingClientRect();
+                    const cw = w / cols, ch = h / rows;
+                    const mc = Math.floor((e.clientX - rect.left) / cw), mr = Math.floor((e.clientY - rect.top) / ch);
+                    const found = mirrors.find(m => m.c === mc && m.r === mr);
+                    if (found) { found.ang = (found.ang + 1) % 2; Sound.click(); }
+                };
+                canvas2D.addEventListener('pointerdown', onPD);
+
+                raf = requestAnimationFrame(function tick() {
+                    raf = requestAnimationFrame(tick);
+                    ctx2D.fillStyle = '#070b14'; ctx2D.fillRect(0, 0, w, h);
+                    const cw = w / cols, ch = h / rows;
+                    let lx = 0, ly = 1 * ch + ch / 2, dx = 1, dy = 0, reached = false;
+                    ctx2D.strokeStyle = '#f43f5e'; ctx2D.lineWidth = 4; ctx2D.beginPath(); ctx2D.moveTo(lx, ly);
+                    for (let step = 0; step < 24; step++) {
+                        lx += dx * cw * 0.5; ly += dy * ch * 0.5;
+                        ctx2D.lineTo(lx, ly);
+                        const gc = Math.floor(lx / cw), gr = Math.floor(ly / ch);
+                        if (gc === target.c && gr === target.r) { reached = true; break; }
+                        const m = mirrors.find(mm => mm.c === gc && mm.r === gr);
+                        if (m) {
+                            lx = gc * cw + cw / 2; ly = gr * ch + ch / 2;
+                            if (m.ang === 0) { const t = dx; dx = -dy; dy = -t; }
+                            else { const t = dx; dx = dy; dy = t; }
+                        }
+                    }
+                    ctx2D.stroke();
+                    if (reached && score === 0) { score = 100; setStageScore(score); Sound.coin(); toast('Ziel getroffen! +100 Punkte', '#10b981'); }
+
+                    ctx2D.fillStyle = '#10b981'; ctx2D.fillRect(target.c * cw + cw * 0.25, target.r * ch + ch * 0.25, cw * 0.5, ch * 0.5);
+                    mirrors.forEach(m => {
+                        const x0 = m.c * cw + cw * 0.2, y0 = m.r * ch + ch * 0.2, x1 = (m.c + 1) * cw - cw * 0.2, y1 = (m.r + 1) * ch - ch * 0.2;
+                        ctx2D.strokeStyle = '#00f3ff'; ctx2D.lineWidth = 5; ctx2D.beginPath();
+                        if (m.ang === 0) { ctx2D.moveTo(x0, y1); ctx2D.lineTo(x1, y0); }
+                        else { ctx2D.moveTo(x0, y0); ctx2D.lineTo(x1, y1); }
+                        ctx2D.stroke();
+                    });
+                });
+                return { destroy() { cancelAnimationFrame(raf); window.removeEventListener('resize', onRes); canvas2D.removeEventListener('pointerdown', onPD); } };
+            }
+
+            // 12. COLOR FLOOD
+            if (gameId === 'color_flood') {
+                const palette = ['#00f3ff', '#a855f7', '#10b981', '#f59e0b', '#f43f5e', '#3b82f6'];
+                const cols = 8, rows = 8;
+                const board = Array.from({ length: rows }, () => Array.from({ length: cols }, () => Math.floor(Math.random() * palette.length)));
+                let movesLeft = 22;
+
+                function flood(newColorIdx) {
+                    const startColor = board[0][0];
+                    if (startColor === newColorIdx || movesLeft <= 0) return;
+                    const vis = Array.from({ length: rows }, () => Array(cols).fill(false));
+                    const q = [[0, 0]]; vis[0][0] = true;
+                    while (q.length) {
+                        const [r, c] = q.shift();
+                        board[r][c] = newColorIdx;
+                        [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([dr, dc]) => {
+                            const nr = r + dr, nc = c + dc;
+                            if (nr >= 0 && nr < rows && nc >= 0 && nc < cols && !vis[nr][nc] && board[nr][nc] === startColor) {
+                                vis[nr][nc] = true; q.push([nr, nc]);
+                            }
+                        });
+                    }
+                    movesLeft--; Sound.click();
+                    const allSame = board.every(row => row.every(cell => cell === board[0][0]));
+                    if (allSame) { score = 100 + movesLeft * 15; setStageScore(score); Sound.coin(); finish('FELD GEFLUTET!', `Mit ${movesLeft} Zügen übrig gelöst.`); }
+                    else if (movesLeft <= 0) { finish('KEINE ZÜGE MEHR', 'Versuche es mit einer neuen Farbfolge.'); }
+                }
+
+                const onPD = e => {
+                    const r = canvas2D.getBoundingClientRect();
+                    const mx = e.clientX - r.left, my = e.clientY - r.top;
+                    const btnW = Math.min(56, (w - 60) / palette.length), startX = (w - palette.length * (btnW + 8)) / 2, by = h - 64;
+                    palette.forEach((_, i) => {
+                        const bx = startX + i * (btnW + 8);
+                        if (mx >= bx && mx <= bx + btnW && my >= by && my <= by + 40) flood(i);
+                    });
+                };
+                canvas2D.addEventListener('pointerdown', onPD);
+
+                raf = requestAnimationFrame(function tick() {
+                    raf = requestAnimationFrame(tick);
+                    ctx2D.fillStyle = '#070b14'; ctx2D.fillRect(0, 0, w, h);
+                    ctx2D.fillStyle = '#e2e8f0'; ctx2D.font = 'bold 13px Inter'; ctx2D.fillText(`Züge übrig: ${movesLeft}`, 20, 26);
+
+                    const gridSz = Math.min(w - 40, h - 130, 320), gx = (w - gridSz) / 2, gy = 40, cell = gridSz / cols;
+                    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+                        ctx2D.fillStyle = palette[board[r][c]];
+                        ctx2D.fillRect(gx + c * cell + 1, gy + r * cell + 1, cell - 2, cell - 2);
+                    }
+                    const btnW = Math.min(56, (w - 60) / palette.length), startX = (w - palette.length * (btnW + 8)) / 2, by = h - 64;
+                    palette.forEach((col, i) => {
+                        ctx2D.fillStyle = col;
+                        ctx2D.fillRect(startX + i * (btnW + 8), by, btnW, 40);
+                    });
+                });
+                return { destroy() { cancelAnimationFrame(raf); window.removeEventListener('resize', onRes); canvas2D.removeEventListener('pointerdown', onPD); } };
+            }
+
+            // 13. PLASMA DASH
+            if (gameId === 'plasma_dash') {
+                let py = h * 0.5, vy = 0, holdUp = false, gates = [], spT = 0;
+                const px = 95, pr = 14;
+                const onKD = e => { if (e.code === 'ArrowUp' || e.code === 'KeyW' || e.code === 'Space') holdUp = true; };
+                const onKU = e => { if (e.code === 'ArrowUp' || e.code === 'KeyW' || e.code === 'Space') holdUp = false; };
+                const onPD = () => { holdUp = true; }, onPU = () => { holdUp = false; };
+                window.addEventListener('keydown', onKD); window.addEventListener('keyup', onKU);
+                canvas2D.addEventListener('pointerdown', onPD); window.addEventListener('pointerup', onPU);
+
+                raf = requestAnimationFrame(function tick(now) {
+                    raf = requestAnimationFrame(tick);
+                    const dt = Math.min(0.05, (now - prev) / 1000); prev = now;
+                    if (ended) return;
+
+                    vy += (holdUp ? -1450 : 1350) * dt;
+                    vy = Math.max(-440, Math.min(440, vy));
+                    py += vy * dt;
+                    if (py - pr < 16) { py = 16 + pr; vy = 0; }
+                    if (py + pr > h - 16) { py = h - 16 - pr; vy = 0; }
+
+                    spT -= dt;
+                    if (spT <= 0) {
+                        spT = 1.15;
+                        const gapY = 90 + Math.random() * Math.max(80, h - 180);
+                        gates.push({ x: w + 30, gapY, gapH: 130, passed: false });
+                    }
+
+                    ctx2D.fillStyle = '#070b14'; ctx2D.fillRect(0, 0, w, h);
+                    ctx2D.fillStyle = '#00f3ff';
+                    ctx2D.beginPath(); ctx2D.arc(px, py, pr, 0, Math.PI * 2); ctx2D.fill();
+
+                    for (let i = gates.length - 1; i >= 0; i--) {
+                        const g = gates[i];
+                        g.x -= 280 * dt;
+                        ctx2D.fillStyle = '#a855f7';
+                        ctx2D.fillRect(g.x - 14, 0, 28, Math.max(0, g.gapY - g.gapH / 2));
+                        ctx2D.fillRect(g.x - 14, g.gapY + g.gapH / 2, 28, Math.max(0, h - (g.gapY + g.gapH / 2)));
+
+                        if (!g.passed && g.x < px) {
+                            g.passed = true;
+                            score += 20;
+                            setStageScore(score);
+                            Sound.score();
+                        }
+                        const hitTop = py - pr < g.gapY - g.gapH / 2;
+                        const hitBot = py + pr > g.gapY + g.gapH / 2;
+                        if (Math.abs(px - g.x) < pr + 14 && (hitTop || hitBot)) {
+                            finish('TOR VERFEHLT!', 'Du hast ein Energie-Tor gestreift.');
+                            return;
+                        }
+                        if (g.x < -50) gates.splice(i, 1);
+                    }
+                });
+                return { destroy() { cancelAnimationFrame(raf); window.removeEventListener('resize', onRes); window.removeEventListener('keydown', onKD); window.removeEventListener('keyup', onKU); canvas2D.removeEventListener('pointerdown', onPD); window.removeEventListener('pointerup', onPU); } };
+            }
+
+            // 15. VOLT CATCHER
+            if (gameId === 'volt_catcher') {
+                let cx = w / 2, cy = h - 52, orbs = [], spT = 0;
+                const onPM = e => { const r = canvas2D.getBoundingClientRect(); cx = Math.max(36, Math.min(w - 36, e.clientX - r.left)); };
+                canvas2D.addEventListener('pointermove', onPM);
+
+                raf = requestAnimationFrame(function tick(now) {
+                    raf = requestAnimationFrame(tick);
+                    const dt = Math.min(0.05, (now - prev) / 1000); prev = now;
+                    if (ended) return;
+                    spT -= dt;
+                    if (spT <= 0) {
+                        spT = 0.44;
+                        orbs.push({ x: 30 + Math.random() * (w - 60), y: -16, spd: 220 + Math.random() * 130, bad: Math.random() < 0.28 });
+                    }
+                    ctx2D.fillStyle = '#070b14'; ctx2D.fillRect(0, 0, w, h);
+                    ctx2D.fillStyle = '#10b981'; ctx2D.fillRect(cx - 34, cy - 8, 68, 16);
+
+                    for (let i = orbs.length - 1; i >= 0; i--) {
+                        const o = orbs[i]; o.y += o.spd * dt;
+                        ctx2D.fillStyle = o.bad ? '#f43f5e' : '#facc15';
+                        ctx2D.beginPath(); ctx2D.arc(o.x, o.y, 12, 0, Math.PI * 2); ctx2D.fill();
+                        if (Math.abs(o.x - cx) < 42 && Math.abs(o.y - cy) < 18) {
+                            if (o.bad) { finish('ROTER STÖRER!', 'Du hast einen roten Störkern aufgefangen.'); return; }
+                            score += 15; setStageScore(score); Sound.score(); orbs.splice(i, 1); continue;
+                        }
+                        if (o.y > h + 30) orbs.splice(i, 1);
+                    }
+                });
+                return { destroy() { cancelAnimationFrame(raf); window.removeEventListener('resize', onRes); canvas2D.removeEventListener('pointermove', onPM); } };
+            }
+
+            // 16. NOVA BREAKER
+            if (gameId === 'nova_breaker') {
+                let px = w / 2, bx = w / 2, by = h - 80, bvx = 240, bvy = -280;
+                const cols = 7, rows = 4, bw = (w - 80) / cols;
+                const bricks = [];
+                for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) bricks.push({ x: 40 + c * bw + 3, y: 46 + r * 26, w: bw - 6, h: 18, alive: true });
+                const keys = new Set();
+                const onKD = e => keys.add(e.code), onKU = e => keys.delete(e.code);
+                const onPM = e => { const r = canvas2D.getBoundingClientRect(); px = Math.max(48, Math.min(w - 48, e.clientX - r.left)); };
+                window.addEventListener('keydown', onKD); window.addEventListener('keyup', onKU); canvas2D.addEventListener('pointermove', onPM);
+
+                raf = requestAnimationFrame(function tick(now) {
+                    raf = requestAnimationFrame(tick);
+                    const dt = Math.min(0.05, (now - prev) / 1000); prev = now;
+                    if (ended) return;
+                    if (keys.has('ArrowLeft') || keys.has('KeyA')) px -= 420 * dt;
+                    if (keys.has('ArrowRight') || keys.has('KeyD')) px += 420 * dt;
+                    px = Math.max(48, Math.min(w - 48, px));
+
+                    bx += bvx * dt; by += bvy * dt;
+                    if (bx < 12 || bx > w - 12) bvx *= -1;
+                    if (by < 12) bvy *= -1;
+                    if (by > h - 42 && by < h - 24 && Math.abs(bx - px) < 52 && bvy > 0) { bvy = -Math.abs(bvy); Sound.click(); }
+                    if (by > h + 20) { finish('BALL VERLOREN!', 'Versuche es erneut.'); return; }
+
+                    for (const br of bricks) {
+                        if (!br.alive) continue;
+                        if (bx > br.x && bx < br.x + br.w && by > br.y && by < br.y + br.h) {
+                            br.alive = false; bvy *= -1; score += 20; setStageScore(score); Sound.score();
+                        }
+                    }
+                    if (bricks.every(b => !b.alive)) { finish('ALLE BLÖCKE ZERSTÖRT!', 'Sauber abgeräumt!'); return; }
+
+                    ctx2D.fillStyle = '#070b14'; ctx2D.fillRect(0, 0, w, h);
+                    for (const br of bricks) { if (br.alive) { ctx2D.fillStyle = '#a855f7'; ctx2D.fillRect(br.x, br.y, br.w, br.h); } }
+                    ctx2D.fillStyle = '#00f3ff'; ctx2D.fillRect(px - 46, h - 36, 92, 12);
+                    ctx2D.fillStyle = '#facc15'; ctx2D.beginPath(); ctx2D.arc(bx, by, 9, 0, Math.PI * 2); ctx2D.fill();
+                });
+                return { destroy() { cancelAnimationFrame(raf); window.removeEventListener('resize', onRes); window.removeEventListener('keydown', onKD); window.removeEventListener('keyup', onKU); canvas2D.removeEventListener('pointermove', onPM); } };
+            }
+
+            // 17. PENDULUM SWING
+            if (gameId === 'pendulum_swing') {
+                let angle = 0.6, angVel = 2.4, px = w * 0.25, py = h * 0.5;
+                let ring = { x: w * 0.68, y: h * (0.32 + Math.random() * 0.36), r: 28 };
+                const boost = () => { if (ended) return; angVel = -angVel * 1.15; score += 15; setStageScore(score); Sound.score(); ring = { x: 120 + Math.random() * (w - 240), y: 90 + Math.random() * (h - 180), r: 26 }; };
+                const onK = e => { if (e.code === 'Space') { e.preventDefault(); boost(); } };
+                window.addEventListener('keydown', onK); canvas2D.addEventListener('pointerdown', boost);
+
+                raf = requestAnimationFrame(function tick(now) {
+                    raf = requestAnimationFrame(tick);
+                    const dt = Math.min(0.05, (now - prev) / 1000); prev = now;
+                    if (ended) return;
+                    angle += angVel * dt;
+                    const pivX = w * 0.45, pivY = 60, len = Math.min(220, h * 0.48);
+                    px = pivX + Math.sin(angle) * len;
+                    py = pivY + Math.cos(angle) * len;
+
+                    ctx2D.fillStyle = '#070b14'; ctx2D.fillRect(0, 0, w, h);
+                    ctx2D.strokeStyle = '#64748b'; ctx2D.lineWidth = 2; ctx2D.beginPath(); ctx2D.moveTo(pivX, pivY); ctx2D.lineTo(px, py); ctx2D.stroke();
+                    ctx2D.strokeStyle = '#10b981'; ctx2D.lineWidth = 4; ctx2D.beginPath(); ctx2D.arc(ring.x, ring.y, ring.r, 0, Math.PI * 2); ctx2D.stroke();
+                    ctx2D.fillStyle = '#00f3ff'; ctx2D.beginPath(); ctx2D.arc(px, py, 14, 0, Math.PI * 2); ctx2D.fill();
+                    if (Math.hypot(px - ring.x, py - ring.y) < ring.r + 14) {
+                        score += 30; setStageScore(score); Sound.coin();
+                        ring = { x: 100 + Math.random() * (w - 200), y: 90 + Math.random() * (h - 180), r: 26 };
+                    }
+                });
+                return { destroy() { cancelAnimationFrame(raf); window.removeEventListener('resize', onRes); window.removeEventListener('keydown', onK); canvas2D.removeEventListener('pointerdown', boost); } };
+            }
+
+            // 18. MAGNET HOP
+            if (gameId === 'magnet_hop') {
+                let px = w / 2, py = h - 70, vy = -460;
+                const plats = Array.from({ length: 7 }, (_, i) => ({ x: 40 + Math.random() * Math.max(80, w - 160), y: h - 70 - i * 70, w: 86, h: 12 }));
+                const keys = new Set();
+                const onKD = e => keys.add(e.code), onKU = e => keys.delete(e.code);
+                const onPM = e => { const r = canvas2D.getBoundingClientRect(); px = e.clientX - r.left; };
+                window.addEventListener('keydown', onKD); window.addEventListener('keyup', onKU); canvas2D.addEventListener('pointermove', onPM);
+
+                raf = requestAnimationFrame(function tick(now) {
+                    raf = requestAnimationFrame(tick);
+                    const dt = Math.min(0.05, (now - prev) / 1000); prev = now;
+                    if (ended) return;
+                    if (keys.has('ArrowLeft') || keys.has('KeyA')) px -= 360 * dt;
+                    if (keys.has('ArrowRight') || keys.has('KeyD')) px += 360 * dt;
+                    if (px < 12) px = w - 12; if (px > w - 12) px = 12;
+
+                    vy += 960 * dt; py += vy * dt;
+                    if (vy > 0) {
+                        for (const p of plats) {
+                            if (px > p.x && px < p.x + p.w && py + 12 >= p.y && py + 12 <= p.y + p.h + 10) {
+                                vy = -520; score += 10; setStageScore(score); Sound.score(); break;
+                            }
+                        }
+                    }
+                    if (py < h * 0.4) {
+                        const shift = h * 0.4 - py; py = h * 0.4;
+                        for (const p of plats) { p.y += shift; if (p.y > h + 20) { p.y = -15; p.x = 30 + Math.random() * Math.max(60, w - 140); } }
+                    }
+                    if (py > h + 30) { finish('ABGESTÜRZT!', 'Halte dich auf den Plattformen.'); return; }
+
+                    ctx2D.fillStyle = '#070b14'; ctx2D.fillRect(0, 0, w, h);
+                    ctx2D.fillStyle = '#a855f7'; plats.forEach(p => ctx2D.fillRect(p.x, p.y, p.w, p.h));
+                    ctx2D.fillStyle = '#00f3ff'; ctx2D.beginPath(); ctx2D.arc(px, py, 12, 0, Math.PI * 2); ctx2D.fill();
+                });
+                return { destroy() { cancelAnimationFrame(raf); window.removeEventListener('resize', onRes); window.removeEventListener('keydown', onKD); window.removeEventListener('keyup', onKU); canvas2D.removeEventListener('pointermove', onPM); } };
+            }
+
+            // 19. REFLEX MATRIX
+            if (gameId === 'reflex_matrix') {
+                let timeLeft = 15, target = { x: w / 2, y: h / 2, r: 28 };
+                const spawnT = () => { target = { x: 50 + Math.random() * Math.max(60, w - 100), y: 70 + Math.random() * Math.max(60, h - 120), r: 26 }; };
+                const onPD = e => {
+                    if (ended) return;
+                    const r = canvas2D.getBoundingClientRect();
+                    const mx = e.clientX - r.left, my = e.clientY - r.top;
+                    if (Math.hypot(mx - target.x, my - target.y) <= target.r + 8) {
+                        score += 20; setStageScore(score); Sound.score(); spawnT();
+                    }
+                };
+                canvas2D.addEventListener('pointerdown', onPD);
+
+                raf = requestAnimationFrame(function tick(now) {
+                    raf = requestAnimationFrame(tick);
+                    const dt = Math.min(0.05, (now - prev) / 1000); prev = now;
+                    if (ended) return;
+                    timeLeft -= dt;
+                    if (timeLeft <= 0) { finish('ZEIT UM!', `Du hast ${score} Reflex-Punkte erzielt.`); return; }
+                    ctx2D.fillStyle = '#070b14'; ctx2D.fillRect(0, 0, w, h);
+                    ctx2D.fillStyle = '#e2e8f0'; ctx2D.font = 'bold 14px Inter'; ctx2D.fillText(`Restzeit: ${timeLeft.toFixed(1)}s`, 20, 28);
+                    ctx2D.fillStyle = '#10b981'; ctx2D.beginPath(); ctx2D.arc(target.x, target.y, target.r, 0, Math.PI * 2); ctx2D.fill();
+                });
+                return { destroy() { cancelAnimationFrame(raf); window.removeEventListener('resize', onRes); canvas2D.removeEventListener('pointerdown', onPD); } };
+            }
+
+            // 20. CYBER SEQUENCE (SIMON)
+            if (gameId === 'cyber_simon') {
+                const seqColors = ['#00f3ff', '#a855f7', '#10b981', '#f59e0b'];
+                const seq = [Math.floor(Math.random() * 4)];
+                let playerIdx = 0, showing = true, litIdx = -1, showTimer = 0.6, seqStep = 0;
+
+                const onPD = e => {
+                    if (ended || showing) return;
+                    const r = canvas2D.getBoundingClientRect();
+                    const mx = e.clientX - r.left, my = e.clientY - r.top;
+                    const sz = Math.min(w - 60, h - 80, 280), ox = (w - sz) / 2, oy = (h - sz) / 2, half = sz / 2;
+                    let picked = -1;
+                    for (let i = 0; i < 4; i++) {
+                        const bx = ox + (i % 2) * half + 6, by = oy + Math.floor(i / 2) * half + 6, bw = half - 12, bh = half - 12;
+                        if (mx >= bx && mx <= bx + bw && my >= by && my <= by + bh) picked = i;
+                    }
+                    if (picked === -1) return;
+                    if (picked === seq[playerIdx]) {
+                        playerIdx++; litIdx = picked; showTimer = 0.22; Sound.click();
+                        if (playerIdx >= seq.length) {
+                            score += seq.length * 25; setStageScore(score); Sound.coin();
+                            seq.push(Math.floor(Math.random() * 4)); playerIdx = 0; showing = true; showTimer = 0.6; seqStep = 0;
+                        }
+                    } else {
+                        finish('FALSCHE FARBE!', `Du hast Runde ${seq.length} erreicht.`);
+                    }
+                };
+                canvas2D.addEventListener('pointerdown', onPD);
+
+                raf = requestAnimationFrame(function tick(now) {
+                    raf = requestAnimationFrame(tick);
+                    const dt = Math.min(0.05, (now - prev) / 1000); prev = now;
+                    if (ended) return;
+                    showTimer -= dt;
+                    if (showing && showTimer <= 0) {
+                        if (litIdx !== -1) { litIdx = -1; showTimer = 0.2; }
+                        else if (seqStep < seq.length) { litIdx = seq[seqStep++]; showTimer = 0.45; }
+                        else { showing = false; seqStep = 0; litIdx = -1; }
+                    } else if (!showing && litIdx !== -1 && showTimer <= 0) {
+                        litIdx = -1;
+                    }
+
+                    ctx2D.fillStyle = '#070b14'; ctx2D.fillRect(0, 0, w, h);
+                    ctx2D.fillStyle = '#e2e8f0'; ctx2D.font = 'bold 13px Inter';
+                    ctx2D.fillText(showing ? 'Folge merken...' : `Deine Reihe (${playerIdx}/${seq.length})`, 20, 28);
+
+                    const sz = Math.min(w - 60, h - 80, 280), ox = (w - sz) / 2, oy = (h - sz) / 2, half = sz / 2;
+                    for (let i = 0; i < 4; i++) {
+                        const bx = ox + (i % 2) * half + 6, by = oy + Math.floor(i / 2) * half + 6, bw = half - 12, bh = half - 12;
+                        ctx2D.globalAlpha = litIdx === i ? 1.0 : 0.45;
+                        ctx2D.fillStyle = seqColors[i];
+                        ctx2D.fillRect(bx, by, bw, bh);
+                    }
+                    ctx2D.globalAlpha = 1.0;
+                });
+                return { destroy() { cancelAnimationFrame(raf); window.removeEventListener('resize', onRes); canvas2D.removeEventListener('pointerdown', onPD); } };
+            }
+
+            // 21. TURBO LANE
+            if (gameId === 'turbo_lane') {
+                let lane = 1, spT = 0;
+                const obs = [];
+                const moveL = d => { if (!ended) { lane = Math.max(0, Math.min(2, lane + d)); Sound.click(); } };
+                const onK = e => {
+                    if (e.code === 'ArrowLeft' || e.code === 'KeyA') moveL(-1);
+                    if (e.code === 'ArrowRight' || e.code === 'KeyD') moveL(1);
+                };
+                const onPD = e => { const r = canvas2D.getBoundingClientRect(); moveL(e.clientX - r.left < w / 2 ? -1 : 1); };
+                window.addEventListener('keydown', onK); canvas2D.addEventListener('pointerdown', onPD);
+
+                raf = requestAnimationFrame(function tick(now) {
+                    raf = requestAnimationFrame(tick);
+                    const dt = Math.min(0.05, (now - prev) / 1000); prev = now;
+                    if (ended) return;
+                    spT -= dt;
+                    if (spT <= 0) { spT = 0.62; obs.push({ lane: Math.floor(Math.random() * 3), y: -30, passed: false }); }
+                    const trackW = Math.min(300, w - 40), lx0 = (w - trackW) / 2, lw = trackW / 3, py = h - 65;
+
+                    ctx2D.fillStyle = '#070b14'; ctx2D.fillRect(0, 0, w, h);
+                    ctx2D.fillStyle = '#0d1322'; ctx2D.fillRect(lx0, 0, trackW, h);
+                    ctx2D.strokeStyle = '#1e293b';
+                    for (let i = 1; i < 3; i++) { ctx2D.beginPath(); ctx2D.moveTo(lx0 + i * lw, 0); ctx2D.lineTo(lx0 + i * lw, h); ctx2D.stroke(); }
+
+                    ctx2D.fillStyle = '#00f3ff';
+                    ctx2D.fillRect(lx0 + lane * lw + 12, py, lw - 24, 24);
+
+                    for (let i = obs.length - 1; i >= 0; i--) {
+                        const o = obs[i]; o.y += 360 * dt;
+                        ctx2D.fillStyle = '#f43f5e';
+                        ctx2D.fillRect(lx0 + o.lane * lw + 10, o.y, lw - 20, 26);
+                        if (!o.passed && o.y > py + 24) { o.passed = true; score += 15; setStageScore(score); Sound.score(); }
+                        if (o.lane === lane && o.y + 26 > py && o.y < py + 24) { finish('KOLLISION!', 'Du hast ein Hindernis gerammt.'); return; }
+                        if (o.y > h + 40) obs.splice(i, 1);
+                    }
+                });
+                return { destroy() { cancelAnimationFrame(raf); window.removeEventListener('resize', onRes); window.removeEventListener('keydown', onK); canvas2D.removeEventListener('pointerdown', onPD); } };
+            }
+
+            // 22. METEOR DODGER
+            if (gameId === 'meteor_dodger') {
+                let px = w / 2, py = h - 55, spT = 0;
+                const rocks = [];
+                const keys = new Set();
+                const onKD = e => keys.add(e.code), onKU = e => keys.delete(e.code);
+                const onPM = e => { const r = canvas2D.getBoundingClientRect(); px = e.clientX - r.left; py = Math.max(40, Math.min(h - 24, e.clientY - r.top)); };
+                window.addEventListener('keydown', onKD); window.addEventListener('keyup', onKU); canvas2D.addEventListener('pointermove', onPM);
+
+                raf = requestAnimationFrame(function tick(now) {
+                    raf = requestAnimationFrame(tick);
+                    const dt = Math.min(0.05, (now - prev) / 1000); prev = now;
+                    if (ended) return;
+                    if (keys.has('ArrowLeft') || keys.has('KeyA')) px -= 350 * dt;
+                    if (keys.has('ArrowRight') || keys.has('KeyD')) px += 350 * dt;
+                    if (keys.has('ArrowUp') || keys.has('KeyW')) py -= 300 * dt;
+                    if (keys.has('ArrowDown') || keys.has('KeyS')) py += 300 * dt;
+                    px = Math.max(18, Math.min(w - 18, px)); py = Math.max(30, Math.min(h - 18, py));
+
+                    score += 20 * dt; setStageScore(score);
+                    spT -= dt;
+                    if (spT <= 0) {
+                        spT = 0.28;
+                        rocks.push({ x: 20 + Math.random() * (w - 40), y: -20, r: 10 + Math.random() * 12, spd: 210 + Math.random() * 150, gem: Math.random() < 0.2 });
+                    }
+                    ctx2D.fillStyle = '#070b14'; ctx2D.fillRect(0, 0, w, h);
+                    ctx2D.fillStyle = '#00f3ff'; ctx2D.beginPath(); ctx2D.arc(px, py, 12, 0, Math.PI * 2); ctx2D.fill();
+
+                    for (let i = rocks.length - 1; i >= 0; i--) {
+                        const rk = rocks[i]; rk.y += rk.spd * dt;
+                        ctx2D.fillStyle = rk.gem ? '#facc15' : '#f43f5e';
+                        ctx2D.beginPath(); ctx2D.arc(rk.x, rk.y, rk.r, 0, Math.PI * 2); ctx2D.fill();
+                        if (Math.hypot(px - rk.x, py - rk.y) < 12 + rk.r) {
+                            if (rk.gem) { score += 25; setStageScore(score); Sound.coin(); rocks.splice(i, 1); continue; }
+                            finish('METEOR-TREFFER!', 'Ausweichen hat nicht gereicht.'); return;
+                        }
+                        if (rk.y > h + 40) rocks.splice(i, 1);
+                    }
+                });
+                return { destroy() { cancelAnimationFrame(raf); window.removeEventListener('resize', onRes); window.removeEventListener('keydown', onKD); window.removeEventListener('keyup', onKU); canvas2D.removeEventListener('pointermove', onPM); } };
+            }
+
+            // 23. PULSE SHOOTER
+            if (gameId === 'pulse_shooter') {
+                let px = w / 2, spT = 0;
+                const shots = [], targets = [];
+                const keys = new Set();
+                const shoot = () => { if (!ended) { shots.push({ x: px, y: h - 54 }); Sound.click(); } };
+                const onKD = e => { keys.add(e.code); if (e.code === 'Space') shoot(); };
+                const onKU = e => keys.delete(e.code);
+                const onPD = e => { const r = canvas2D.getBoundingClientRect(); px = e.clientX - r.left; shoot(); };
+                window.addEventListener('keydown', onKD); window.addEventListener('keyup', onKU); canvas2D.addEventListener('pointerdown', onPD);
+
+                raf = requestAnimationFrame(function tick(now) {
+                    raf = requestAnimationFrame(tick);
+                    const dt = Math.min(0.05, (now - prev) / 1000); prev = now;
+                    if (ended) return;
+                    if (keys.has('ArrowLeft') || keys.has('KeyA')) px -= 380 * dt;
+                    if (keys.has('ArrowRight') || keys.has('KeyD')) px += 380 * dt;
+                    px = Math.max(24, Math.min(w - 24, px));
+
+                    spT -= dt;
+                    if (spT <= 0) { spT = 0.75; targets.push({ x: 30 + Math.random() * (w - 60), y: -20, spd: 95 + Math.random() * 55 }); }
+                    ctx2D.fillStyle = '#070b14'; ctx2D.fillRect(0, 0, w, h);
+                    ctx2D.fillStyle = '#00f3ff'; ctx2D.fillRect(px - 18, h - 42, 36, 14);
+
+                    for (let i = shots.length - 1; i >= 0; i--) {
+                        shots[i].y -= 520 * dt;
+                        ctx2D.fillStyle = '#facc15'; ctx2D.fillRect(shots[i].x - 3, shots[i].y - 10, 6, 12);
+                        if (shots[i].y < -20) shots.splice(i, 1);
+                    }
+                    for (let i = targets.length - 1; i >= 0; i--) {
+                        const t = targets[i]; t.y += t.spd * dt;
+                        ctx2D.fillStyle = '#f43f5e'; ctx2D.beginPath(); ctx2D.arc(t.x, t.y, 15, 0, Math.PI * 2); ctx2D.fill();
+                        let hit = false;
+                        for (let j = shots.length - 1; j >= 0; j--) {
+                            if (Math.hypot(t.x - shots[j].x, t.y - shots[j].y) < 20) { shots.splice(j, 1); hit = true; break; }
+                        }
+                        if (hit) { score += 20; setStageScore(score); Sound.score(); targets.splice(i, 1); continue; }
+                        if (t.y > h - 20) { finish('ZIEL DURCHGEBROCHEN!', 'Ein Ziel hat den Boden erreicht.'); return; }
+                    }
+                });
+                return { destroy() { cancelAnimationFrame(raf); window.removeEventListener('resize', onRes); window.removeEventListener('keydown', onKD); window.removeEventListener('keyup', onKU); canvas2D.removeEventListener('pointerdown', onPD); } };
+            }
+
+            // 24. SHIELD ORBIT
+            if (gameId === 'shield_orbit') {
+                let sAng = 0, spT = 0;
+                const sparks = [];
+                const keys = new Set();
+                const onKD = e => keys.add(e.code), onKU = e => keys.delete(e.code);
+                const onPM = e => { const r = canvas2D.getBoundingClientRect(); sAng = Math.atan2(e.clientY - r.top - h / 2, e.clientX - r.left - w / 2); };
+                window.addEventListener('keydown', onKD); window.addEventListener('keyup', onKU); canvas2D.addEventListener('pointermove', onPM);
+
+                raf = requestAnimationFrame(function tick(now) {
+                    raf = requestAnimationFrame(tick);
+                    const dt = Math.min(0.05, (now - prev) / 1000); prev = now;
+                    if (ended) return;
+                    if (keys.has('ArrowLeft') || keys.has('KeyA')) sAng -= 3.8 * dt;
+                    if (keys.has('ArrowRight') || keys.has('KeyD')) sAng += 3.8 * dt;
+
+                    const cx = w / 2, cy = h / 2, orbitR = 52;
+                    spT -= dt;
+                    if (spT <= 0) {
+                        spT = 0.65;
+                        const a = Math.random() * Math.PI * 2, d = Math.max(w, h) * 0.55;
+                        sparks.push({ x: cx + Math.cos(a) * d, y: cy + Math.sin(a) * d, spd: 135 });
+                    }
+                    ctx2D.fillStyle = '#070b14'; ctx2D.fillRect(0, 0, w, h);
+                    ctx2D.fillStyle = '#00f3ff'; ctx2D.beginPath(); ctx2D.arc(cx, cy, 18, 0, Math.PI * 2); ctx2D.fill();
+
+                    ctx2D.strokeStyle = '#10b981'; ctx2D.lineWidth = 8;
+                    ctx2D.beginPath(); ctx2D.arc(cx, cy, orbitR, sAng - 0.55, sAng + 0.55); ctx2D.stroke();
+
+                    for (let i = sparks.length - 1; i >= 0; i--) {
+                        const sp = sparks[i], ang = Math.atan2(cy - sp.y, cx - sp.x);
+                        sp.x += Math.cos(ang) * sp.spd * dt; sp.y += Math.sin(ang) * sp.spd * dt;
+                        ctx2D.fillStyle = '#f43f5e'; ctx2D.beginPath(); ctx2D.arc(sp.x, sp.y, 9, 0, Math.PI * 2); ctx2D.fill();
+                        const dist = Math.hypot(sp.x - cx, sp.y - cy);
+                        const spAng = Math.atan2(sp.y - cy, sp.x - cx);
+                        const diff = Math.abs(Math.atan2(Math.sin(spAng - sAng), Math.cos(spAng - sAng)));
+                        if (dist <= orbitR + 10 && dist >= orbitR - 10 && diff < 0.62) {
+                            score += 15; setStageScore(score); Sound.score(); sparks.splice(i, 1); continue;
+                        }
+                        if (dist < 22) { finish('KERN GETROFFEN!', 'Dein Schild hat den Funken verpasst.'); return; }
+                    }
+                });
+                return { destroy() { cancelAnimationFrame(raf); window.removeEventListener('resize', onRes); window.removeEventListener('keydown', onKD); window.removeEventListener('keyup', onKU); canvas2D.removeEventListener('pointermove', onPM); } };
+            }
+
+            // 25. HOVER GLIDE
+            if (gameId === 'hover_glide') {
+                let gy = h * 0.5, gvy = 0, up = false, spT = 0;
+                const rings = [];
+                const gx = 100;
+                const onKD = e => { if (e.code === 'ArrowUp' || e.code === 'KeyW') up = true; };
+                const onKU = e => { if (e.code === 'ArrowUp' || e.code === 'KeyW') up = false; };
+                const onPD = () => up = true, onPU = () => up = false;
+                window.addEventListener('keydown', onKD); window.addEventListener('keyup', onKU); canvas2D.addEventListener('pointerdown', onPD); window.addEventListener('pointerup', onPU);
+
+                raf = requestAnimationFrame(function tick(now) {
+                    raf = requestAnimationFrame(tick);
+                    const dt = Math.min(0.05, (now - prev) / 1000); prev = now;
+                    if (ended) return;
+                    gvy += (up ? -620 : 420) * dt;
+                    gvy = Math.max(-280, Math.min(280, gvy));
+                    gy = Math.max(24, Math.min(h - 24, gy + gvy * dt));
+
+                    spT -= dt;
+                    if (spT <= 0) { spT = 1.1; rings.push({ x: w + 30, y: 70 + Math.random() * Math.max(60, h - 140), r: 34, done: false }); }
+                    ctx2D.fillStyle = '#070b14'; ctx2D.fillRect(0, 0, w, h);
+                    ctx2D.fillStyle = '#00f3ff'; ctx2D.beginPath(); ctx2D.arc(gx, gy, 12, 0, Math.PI * 2); ctx2D.fill();
+
+                    for (let i = rings.length - 1; i >= 0; i--) {
+                        const rg = rings[i]; rg.x -= 260 * dt;
+                        ctx2D.strokeStyle = rg.done ? '#10b981' : '#f59e0b'; ctx2D.lineWidth = 4;
+                        ctx2D.beginPath(); ctx2D.arc(rg.x, rg.y, rg.r, 0, Math.PI * 2); ctx2D.stroke();
+                        if (!rg.done && Math.hypot(gx - rg.x, gy - rg.y) < rg.r + 8) { rg.done = true; score += 25; setStageScore(score); Sound.coin(); }
+                        if (rg.x < -60) rings.splice(i, 1);
+                    }
+                });
+                return { destroy() { cancelAnimationFrame(raf); window.removeEventListener('resize', onRes); window.removeEventListener('keydown', onKD); window.removeEventListener('keyup', onKU); canvas2D.removeEventListener('pointerdown', onPD); window.removeEventListener('pointerup', onPU); } };
+            }
+
+            // 26. BOUNCE TUNNEL
+            if (gameId === 'bounce_tunnel') {
+                let by = h * 0.5, bvy = 0, spT = 0;
+                const spikes = [];
+                const bx = 95, r = 13;
+                const hop = () => { if (!ended) { bvy = -340; Sound.click(); } };
+                const onK = e => { if (e.code === 'Space') { e.preventDefault(); hop(); } };
+                window.addEventListener('keydown', onK); canvas2D.addEventListener('pointerdown', hop);
+
+                raf = requestAnimationFrame(function tick(now) {
+                    raf = requestAnimationFrame(tick);
+                    const dt = Math.min(0.05, (now - prev) / 1000); prev = now;
+                    if (ended) return;
+                    bvy += 980 * dt; by += bvy * dt;
+                    if (by + r > h - 24) { by = h - 24 - r; bvy = -360; }
+                    if (by - r < 24) { by = 24 + r; bvy = 140; }
+
+                    score += 15 * dt; setStageScore(score);
+                    spT -= dt;
+                    if (spT <= 0) {
+                        spT = 0.9;
+                        const top = Math.random() < 0.5;
+                        spikes.push({ x: w + 20, y: top ? 24 : h - 56, w: 24, h: 32 });
+                    }
+                    ctx2D.fillStyle = '#070b14'; ctx2D.fillRect(0, 0, w, h);
+                    ctx2D.fillStyle = '#131c31'; ctx2D.fillRect(0, 0, w, 24); ctx2D.fillRect(0, h - 24, w, 24);
+                    ctx2D.fillStyle = '#10b981'; ctx2D.beginPath(); ctx2D.arc(bx, by, r, 0, Math.PI * 2); ctx2D.fill();
+
+                    ctx2D.fillStyle = '#f43f5e';
+                    for (let i = spikes.length - 1; i >= 0; i--) {
+                        const s = spikes[i]; s.x -= 290 * dt;
+                        ctx2D.fillRect(s.x, s.y, s.w, s.h);
+                        if (bx + r > s.x && bx - r < s.x + s.w && by + r > s.y && by - r < s.y + s.h) { finish('STACHEL BERÜHRT!', 'Du hast einen Tunnel-Stachel getroffen.'); return; }
+                        if (s.x < -40) spikes.splice(i, 1);
+                    }
+                });
+                return { destroy() { cancelAnimationFrame(raf); window.removeEventListener('resize', onRes); window.removeEventListener('keydown', onK); canvas2D.removeEventListener('pointerdown', hop); } };
+            }
+
+            // 27. FLIP RUNNER
+            if (gameId === 'gravity_flip_2') {
+                let side = 1, py = h - 42, spT = 0;
+                const bars = [];
+                const px = 95, pr = 14;
+                const flipSide = () => { if (!ended) { side *= -1; py = side === 1 ? h - 42 : 42; Sound.click(); } };
+                const onK = e => { if (e.code === 'Space') { e.preventDefault(); flipSide(); } };
+                window.addEventListener('keydown', onK); canvas2D.addEventListener('pointerdown', flipSide);
+
+                raf = requestAnimationFrame(function tick(now) {
+                    raf = requestAnimationFrame(tick);
+                    const dt = Math.min(0.05, (now - prev) / 1000); prev = now;
+                    if (ended) return;
+                    score += 22 * dt; setStageScore(score);
+                    spT -= dt;
+                    if (spT <= 0) { spT = 0.72; bars.push({ x: w + 25, onBot: Math.random() < 0.5 }); }
+
+                    ctx2D.fillStyle = '#070b14'; ctx2D.fillRect(0, 0, w, h);
+                    ctx2D.fillStyle = '#a855f7'; ctx2D.beginPath(); ctx2D.arc(px, py, pr, 0, Math.PI * 2); ctx2D.fill();
+
+                    ctx2D.fillStyle = '#f43f5e';
+                    for (let i = bars.length - 1; i >= 0; i--) {
+                        const b = bars[i]; b.x -= 330 * dt;
+                        const by = b.onBot ? h - 54 : 26;
+                        ctx2D.fillRect(b.x, by, 24, 28);
+                        if (Math.abs(px - (b.x + 12)) < pr + 10 && Math.abs(py - (by + 14)) < pr + 12) { finish('BLOCKIERT!', 'Wechsle rechtzeitig die Seite.'); return; }
+                        if (b.x < -40) bars.splice(i, 1);
+                    }
+                });
+                return { destroy() { cancelAnimationFrame(raf); window.removeEventListener('resize', onRes); window.removeEventListener('keydown', onK); canvas2D.removeEventListener('pointerdown', flipSide); } };
+            }
+
+            // 28. TARGET RUSH
+            if (gameId === 'target_rush') {
+                let timeLeft = 18, t = { x: w / 2, y: h / 2, r: 34 };
+                const nextT = () => { t = { x: 50 + Math.random() * Math.max(60, w - 100), y: 70 + Math.random() * Math.max(60, h - 120), r: 34 }; };
+                const onPD = e => {
+                    if (ended) return;
+                    const rect = canvas2D.getBoundingClientRect();
+                    if (Math.hypot(e.clientX - rect.left - t.x, e.clientY - rect.top - t.y) <= t.r + 6) {
+                        score += 20; setStageScore(score); Sound.score(); nextT();
+                    }
+                };
+                canvas2D.addEventListener('pointerdown', onPD);
+
+                raf = requestAnimationFrame(function tick(now) {
+                    raf = requestAnimationFrame(tick);
+                    const dt = Math.min(0.05, (now - prev) / 1000); prev = now;
+                    if (ended) return;
+                    timeLeft -= dt; t.r -= 16 * dt;
+                    if (t.r < 10) nextT();
+                    if (timeLeft <= 0) { finish('ZEIT VORBEI!', `Du hast ${score} Punkte geholt.`); return; }
+                    ctx2D.fillStyle = '#070b14'; ctx2D.fillRect(0, 0, w, h);
+                    ctx2D.fillStyle = '#e2e8f0'; ctx2D.font = 'bold 14px Inter'; ctx2D.fillText(`Zeit: ${timeLeft.toFixed(1)}s`, 20, 28);
+                    ctx2D.fillStyle = '#10b981'; ctx2D.beginPath(); ctx2D.arc(t.x, t.y, t.r, 0, Math.PI * 2); ctx2D.fill();
+                });
+                return { destroy() { cancelAnimationFrame(raf); window.removeEventListener('resize', onRes); canvas2D.removeEventListener('pointerdown', onPD); } };
+            }
+
+            // 29. GRID PAIR
+            if (gameId === 'grid_match') {
+                const cols = 4, rows = 3, syms = ['★', '◆', '▲', '●', '■', '✚'];
+                const deck = [...syms, ...syms].sort(() => Math.random() - 0.5).map((sym, idx) => ({ id: idx, sym, open: false, matched: false }));
+                let first = null, lock = 0, moves = 0;
+
+                const onPD = e => {
+                    if (ended || lock > 0) return;
+                    const rect = canvas2D.getBoundingClientRect();
+                    const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+                    const cw = Math.min(90, (w - 80) / cols), ch = Math.min(76, (h - 90) / rows);
+                    const ox = (w - cols * cw) / 2, oy = (h - rows * ch) / 2 + 10;
+                    const c = Math.floor((mx - ox) / cw), r = Math.floor((my - oy) / ch);
+                    if (c < 0 || c >= cols || r < 0 || r >= rows) return;
+                    const card = deck[r * cols + c];
+                    if (!card || card.open || card.matched) return;
+                    card.open = true; moves++; Sound.click();
+                    if (!first) { first = card; }
+                    else if (first.sym === card.sym) {
+                        first.matched = true; card.matched = true; first = null;
+                        score += 30; setStageScore(score); Sound.coin();
+                        if (deck.every(x => x.matched)) { score += Math.max(20, 120 - moves * 4); setStageScore(score); finish('ALLE PAARE GEFUNDEN!', `In ${moves} Zügen gelöst.`); }
+                    } else {
+                        lock = 0.45;
+                        const prevCard = first; first = null;
+                        setTimeout(() => { prevCard.open = false; card.open = false; }, 380);
+                    }
+                };
+                canvas2D.addEventListener('pointerdown', onPD);
+
+                raf = requestAnimationFrame(function tick(now) {
+                    raf = requestAnimationFrame(tick);
+                    const dt = Math.min(0.05, (now - prev) / 1000); prev = now;
+                    if (lock > 0) lock -= dt;
+                    ctx2D.fillStyle = '#070b14'; ctx2D.fillRect(0, 0, w, h);
+                    ctx2D.fillStyle = '#e2e8f0'; ctx2D.font = 'bold 13px Inter'; ctx2D.fillText(`Züge: ${moves}`, 20, 28);
+
+                    const cw = Math.min(90, (w - 80) / cols), ch = Math.min(76, (h - 90) / rows);
+                    const ox = (w - cols * cw) / 2, oy = (h - rows * ch) / 2 + 10;
+                    deck.forEach((card, i) => {
+                        const x = ox + (i % cols) * cw + 4, y = oy + Math.floor(i / cols) * ch + 4;
+                        ctx2D.fillStyle = card.matched ? '#10b981' : card.open ? '#00f3ff' : '#1e293b';
+                        ctx2D.fillRect(x, y, cw - 8, ch - 8);
+                        if (card.open || card.matched) {
+                            ctx2D.fillStyle = '#070b14'; ctx2D.font = 'bold 20px Inter';
+                            ctx2D.fillText(card.sym, x + (cw - 8) / 2 - 8, y + (ch - 8) / 2 + 7);
+                        }
+                    });
+                });
+                return { destroy() { cancelAnimationFrame(raf); window.removeEventListener('resize', onRes); canvas2D.removeEventListener('pointerdown', onPD); } };
+            }
+
+            // 30. NUMBER LOCK (1-12)
+            const nums = Array.from({ length: 12 }, (_, i) => i + 1).sort(() => Math.random() - 0.5);
+            let nextNum = 1, elapsed = 0;
+            const onPD = e => {
+                if (ended) return;
+                const rect = canvas2D.getBoundingClientRect();
+                const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+                const cols = 4, rows = 3, cw = Math.min(86, (w - 70) / cols), ch = Math.min(70, (h - 90) / rows);
+                const ox = (w - cols * cw) / 2, oy = (h - rows * ch) / 2 + 12;
+                nums.forEach((n, i) => {
+                    const x = ox + (i % cols) * cw + 4, y = oy + Math.floor(i / cols) * ch + 4;
+                    if (mx >= x && mx <= x + cw - 8 && my >= y && my <= y + ch - 8) {
+                        if (n === nextNum) {
+                            nextNum++; score += 15; setStageScore(score); Sound.score();
+                            if (nextNum > 12) {
+                                score += Math.max(30, Math.round((20 - elapsed) * 10));
+                                setStageScore(score);
+                                finish('CODE GEKNACKT!', `1 bis 12 in ${elapsed.toFixed(1)}s geschafft.`);
+                            }
+                        } else {
+                            Sound.err();
+                        }
+                    }
+                });
+            };
+            canvas2D.addEventListener('pointerdown', onPD);
+
+            raf = requestAnimationFrame(function tick(now) {
+                raf = requestAnimationFrame(tick);
+                const dt = Math.min(0.05, (now - prev) / 1000); prev = now;
+                if (!ended) elapsed += dt;
+                ctx2D.fillStyle = '#070b14'; ctx2D.fillRect(0, 0, w, h);
+                ctx2D.fillStyle = '#e2e8f0'; ctx2D.font = 'bold 13px Inter'; ctx2D.fillText(`Nächste Zahl: ${nextNum} · Zeit: ${elapsed.toFixed(1)}s`, 20, 28);
+
+                const cols = 4, rows = 3, cw = Math.min(86, (w - 70) / cols), ch = Math.min(70, (h - 90) / rows);
+                const ox = (w - cols * cw) / 2, oy = (h - rows * ch) / 2 + 12;
+                nums.forEach((n, i) => {
+                    const x = ox + (i % cols) * cw + 4, y = oy + Math.floor(i / cols) * ch + 4;
+                    ctx2D.fillStyle = n < nextNum ? '#10b981' : '#1e293b';
+                    ctx2D.fillRect(x, y, cw - 8, ch - 8);
+                    ctx2D.fillStyle = '#ffffff'; ctx2D.font = 'bold 18px Orbitron';
+                    ctx2D.fillText(String(n), x + (cw - 8) / 2 - 10, y + (ch - 8) / 2 + 6);
+                });
+            });
+            return { destroy() { cancelAnimationFrame(raf); window.removeEventListener('resize', onRes); canvas2D.removeEventListener('pointerdown', onPD); } };
+        }
+
+        // ==================== LAUNCHER & UI EVENTS ====================
+        function launchGame(gameId) {
+            const info = GAMES_CATALOG.find(g => g.id === gameId);
+            if (!info) return;
+            if (activeRunner && typeof activeRunner.destroy === 'function') activeRunner.destroy();
+            activeRunner = null;
+            activeGameId = gameId;
+            stageOverlay.classList.add('hidden');
+
+            lobbyView.classList.add('hidden');
+            playView.classList.remove('hidden');
+            btnBackLobby.classList.remove('hidden');
+
+            document.getElementById('active-game-title').textContent = info.name;
+            document.getElementById('active-game-tag').textContent = info.catLabel;
+            document.getElementById('active-game-controls').textContent = info.controls;
+            document.getElementById('active-game-badge').innerHTML = `<i class="fa-solid ${info.icon}"></i>`;
+            document.getElementById('stage-score').textContent = '0';
+            document.getElementById('stage-best').textContent = gameId.endsWith('_3d')
+                ? `${(mineState.maxDepthReached || 0).toFixed(1)}m`
+                : getBest(gameId).toLocaleString('de-DE');
+
+            if (gameId === 'depth_mine_3d') {
+                canvas2D.classList.add('hidden');
+                mine3DHost.classList.remove('hidden');
+                mineShopShortcut.classList.remove('hidden');
+                updateMineHUD();
+                activeRunner = createDepthMineRunner();
+            } else if (gameId.endsWith('_3d')) {
+                canvas2D.classList.add('hidden');
+                mine3DHost.classList.remove('hidden');
+                mineShopShortcut.classList.remove('hidden');
+                updateMineHUD();
+                activeRunner = create3DMiningVariant(gameId);
+            } else {
+                mine3DHost.classList.add('hidden');
+                mineShopShortcut.classList.add('hidden');
+                canvas2D.classList.remove('hidden');
+                activeRunner = createMiniGameRunner(gameId);
+            }
+        }
+
+        document.querySelectorAll('.cat-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                currentCategory = btn.getAttribute('data-cat');
+                document.querySelectorAll('.cat-btn').forEach(b => {
+                    b.classList.remove('bg-ng-cyan', 'text-slate-950', 'font-bold');
+                    b.classList.add('bg-ng-card', 'text-slate-200', 'font-semibold');
+                });
+                btn.classList.remove('bg-ng-card', 'text-slate-200', 'font-semibold');
+                btn.classList.add('bg-ng-cyan', 'text-slate-950', 'font-bold');
+                renderLobby();
+            });
+        });
+
+        document.getElementById('btn-brand-home').addEventListener('click', showLobby);
+        btnBackLobby.addEventListener('click', showLobby);
+        document.getElementById('btn-overlay-lobby').addEventListener('click', showLobby);
+        document.getElementById('btn-hero-3d-mine').addEventListener('click', () => { Sound.click(); launchGame('depth_mine_3d'); });
+        document.getElementById('btn-hero-random').addEventListener('click', () => {
+            Sound.click();
+            const unlockedList = GAMES_CATALOG.filter(g => isGameUnlocked(g.id));
+            const pick = unlockedList[Math.floor(Math.random() * unlockedList.length)] || GAMES_CATALOG[0];
+            launchGame(pick.id);
+        });
+        document.getElementById('btn-bonus-grant').addEventListener('click', () => {
+            Sound.coin();
+            earnCoins(150, 'Start-Bonus');
+            renderLobby();
+        });
+        document.getElementById('btn-restart-game').addEventListener('click', () => { Sound.click(); if (activeGameId) launchGame(activeGameId); });
+        document.getElementById('btn-overlay-retry').addEventListener('click', () => { Sound.click(); if (activeGameId) launchGame(activeGameId); });
+
+        document.getElementById('btn-mine-shop-shortcut').addEventListener('click', () => {
+            renderMineShop();
+            document.getElementById('mine-shop-modal').classList.remove('hidden');
+        });
+        document.getElementById('btn-close-mine-shop').addEventListener('click', () => document.getElementById('mine-shop-modal').classList.add('hidden'));
+        document.getElementById('btn-mine-shop-done').addEventListener('click', () => document.getElementById('mine-shop-modal').classList.add('hidden'));
+        document.getElementById('btn-mine-sell').addEventListener('click', sellMineOres);
+        document.getElementById('btn-mine-shop-sell').addEventListener('click', sellMineOres);
+        document.getElementById('btn-mine-reset').addEventListener('click', () => {
+            mineState = defaultMineSave();
+            saveMine();
+            updateMineHUD();
+            renderMineShop();
+            toast('3D-Mine Spielstand zurückgesetzt.', '#f59e0b');
+        });
+
+        document.getElementById('btn-global-sound').addEventListener('click', () => {
+            const m = Sound.toggle();
+            document.getElementById('global-sound-icon').className = m ? 'fa-solid fa-volume-xmark text-slate-500' : 'fa-solid fa-volume-high';
+            syncSoundButtons();
+            toast(m ? 'Ton aus' : 'Ton an');
+        });
+
+        // ==================== EINSTELLUNGEN & ENTWICKLER EINSTELLUNGEN ====================
+        const settingsModal = document.getElementById('settings-modal');
+        const devPasswordInput = document.getElementById('dev-password-input');
+        const devLoginBox = document.getElementById('dev-login-box');
+        const devControlsBox = document.getElementById('dev-controls-box');
+        const devLockStatus = document.getElementById('dev-lock-status');
+        const devLoginError = document.getElementById('dev-login-error');
+
+        function syncSoundButtons() {
+            const m = Sound.isMuted();
+            const btn = document.getElementById('btn-settings-sound-toggle');
+            if (!btn) return;
+            btn.textContent = m ? 'TON AUS' : 'TON AN';
+            btn.className = m
+                ? 'px-3.5 py-2 rounded-xl bg-slate-800 text-slate-300 font-display font-bold text-xs'
+                : 'px-3.5 py-2 rounded-xl bg-ng-cyan text-slate-950 font-display font-bold text-xs';
+        }
+
+        function syncDevPanel() {
+            if (devAuthenticated) {
+                devLockStatus.className = 'text-[11px] px-2.5 py-0.5 rounded-full bg-ng-emerald/15 border border-ng-emerald/40 text-ng-emerald font-semibold';
+                devLockStatus.innerHTML = '<i class="fa-solid fa-unlock mr-1"></i> Freigeschaltet';
+                devLoginBox.classList.add('hidden');
+                devControlsBox.classList.remove('hidden');
+                devLoginError.classList.add('hidden');
+            } else {
+                devLockStatus.className = 'text-[11px] px-2.5 py-0.5 rounded-full bg-ng-rose/15 border border-ng-rose/40 text-ng-rose font-semibold';
+                devLockStatus.innerHTML = '<i class="fa-solid fa-lock mr-1"></i> Gesperrt';
+                devLoginBox.classList.remove('hidden');
+                devControlsBox.classList.add('hidden');
+            }
+            const freeBtn = document.getElementById('btn-dev-free-all');
+            if (freeBtn) {
+                freeBtn.textContent = wallet.freePlayAll ? 'GRATIS AKTIV' : 'ALLES GRATIS';
+            }
+        }
+
+        document.getElementById('btn-open-settings').addEventListener('click', () => {
+            Sound.click();
+            syncSoundButtons();
+            syncDevPanel();
+            settingsModal.classList.remove('hidden');
+            if (!devAuthenticated) {
+                setTimeout(() => devPasswordInput.focus(), 40);
+            }
+        });
+
+        document.getElementById('btn-close-settings').addEventListener('click', () => {
+            settingsModal.classList.add('hidden');
+        });
+
+        settingsModal.addEventListener('click', e => {
+            if (e.target === settingsModal) settingsModal.classList.add('hidden');
+        });
+
+        document.getElementById('btn-settings-sound-toggle').addEventListener('click', () => {
+            const m = Sound.toggle();
+            document.getElementById('global-sound-icon').className = m ? 'fa-solid fa-volume-xmark text-slate-500' : 'fa-solid fa-volume-high';
+            syncSoundButtons();
+            toast(m ? 'Ton aus' : 'Ton an');
+        });
+
+        function tryUnlockDev() {
+            const entered = (devPasswordInput.value || '').trim();
+            if (entered === DEV_PASS) {
+                devAuthenticated = true;
+                devPasswordInput.value = '';
+                devLoginError.classList.add('hidden');
+                syncDevPanel();
+                Sound.coin();
+                toast('Entwickler Einstellungen freigeschaltet!', '#a855f7');
+            } else {
+                Sound.err();
+                devLoginError.textContent = 'Falsches Passwort!';
+                devLoginError.classList.remove('hidden');
+            }
+        }
+
+        document.getElementById('btn-dev-unlock').addEventListener('click', tryUnlockDev);
+        devPasswordInput.addEventListener('keydown', e => {
+            if (e.key === 'Enter') tryUnlockDev();
+        });
+
+        document.getElementById('btn-dev-free-all').addEventListener('click', () => {
+            if (!devAuthenticated) return;
+            wallet.freePlayAll = true;
+            GAMES_CATALOG.forEach(g => {
+                if (!wallet.unlocked.includes(g.id)) wallet.unlocked.push(g.id);
+            });
+            saveWallet();
+            updateWalletUI();
+            syncDevPanel();
+            renderLobby();
+            Sound.coin();
+            toast('Alle 34 Spiele sind jetzt gratis spielbar!', '#10b981');
+        });
+
+        document.getElementById('btn-dev-add-coins').addEventListener('click', () => {
+            if (!devAuthenticated) return;
+            earnCoins(5000, 'Entwickler-Bonus');
+            renderLobby();
+        });
+
+        document.getElementById('btn-dev-add-credits').addEventListener('click', () => {
+            if (!devAuthenticated) return;
+            mineState.credits += 5000;
+            saveMine();
+            updateMineHUD();
+            Sound.coin();
+            toast('+5.000 3D-Mine Credits erhalten!', '#00f3ff');
+        });
+
+        document.getElementById('btn-dev-lock').addEventListener('click', () => {
+            devAuthenticated = false;
+            syncDevPanel();
+            toast('Entwicklerbereich gesperrt.');
+        });
+
+        // Beim Verlassen, Minimieren oder Tab-Wechsel alles sichern
+        window.addEventListener('pagehide', saveAllProgress);
+        window.addEventListener('beforeunload', saveAllProgress);
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'hidden') saveAllProgress();
+        });
+
+        try {
+            if (winBackup && typeof winBackup.muted === 'boolean') {
+                Sound.setMuted(winBackup.muted);
+            }
+            document.getElementById('global-sound-icon').className = Sound.isMuted()
+                ? 'fa-solid fa-volume-xmark text-slate-500'
+                : 'fa-solid fa-volume-high';
+            syncSoundButtons();
+            saveAllProgress();
+            renderLobby();
+        } catch (err) {
+            console.error('Lobby-Startfehler:', err);
+            lobbyView.classList.remove('hidden');
+        }
+    })();
+    </script>
+</body>
+</html>
